@@ -97,7 +97,7 @@ class Transaksi_persediaan_model extends CI_Model {
         if (!$this->db->table_exists('ticket_persediaan_items')) return [];
         // i.* sudah sertakan jumlah_disetujui (NULL=belum ACC).
         return $this->db
-            ->select('i.*, b.kode_barang, b.nama_barang, b.satuan')
+            ->select('i.*, b.kode_barang, b.nama_barang, b.satuan, b.stok_minimum')
             ->from('ticket_persediaan_items i')
             ->join('master_barang_persediaan b', 'b.id = i.barang_id', 'left')
             ->where('i.ticket_id', (int) $ticket_id)

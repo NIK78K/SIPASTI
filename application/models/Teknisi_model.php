@@ -246,10 +246,20 @@ public function get_ticket_teknisi($user_id)
     }
 
 /* =========================================================
-   INFO STOK PERSEDIAAN SEBELUM AMBIL TIKET (NON-BLOCKING)
-   return [] bila bukan persediaan; else deficient [{barang_id,nama,qty,sisa}]
+   Pemeriksaan stok kurang untuk alur restock dari tiket.
 ========================================================= */
 public function check_stok_ticket($ticket_id)
+{
+    return $this->_check_stok_ticket($ticket_id, false);
+}
+
+public function validate_stok_ticket($ticket_id)
+{
+    return $this->_check_stok_ticket($ticket_id, true);
+}
+
+/* Validasi ini memblokir pengambilan tiket; pemeriksaan stok kurang juga dipakai UI restock. */
+private function _check_stok_ticket($ticket_id, $enforce_rules)
 {
     $this->load->model('Transaksi_persediaan_model');
     $items = $this->Transaksi_persediaan_model->get_items((int) $ticket_id);
@@ -261,16 +271,28 @@ public function check_stok_ticket($ticket_id)
 
     $deficient = [];
     foreach ($items as $it) {
-        $qty  = (int) ($it['jumlah'] ?? 0);
-        $sisa = $this->User_ticket_model->get_sisa_persediaan((int) $it['barang_id'], $bulan, $tahun);
-        if ($sisa < $qty) {
+        $qty      = (int) ($it['jumlah'] ?? 0);
+        $sisa     = (int) $this->User_ticket_model->get_sisa_persediaan((int) $it['barang_id'], $bulan, $tahun);
+        $minimum  = (int) ($it['stok_minimum'] ?? 0);
+        $reasons  = [];
+        if ($sisa < $qty) $reasons[] = 'jumlah diminta melebihi stok akhir';
+        if ($enforce_rules && $sisa <= 0) $reasons[] = 'stok akhir harus lebih dari 0';
+        if ($enforce_rules && $minimum > 0 && $qty >= $minimum) {
+            $reasons[] = 'jumlah diminta harus lebih kecil dari stok minimum';
+        }
+        if ($reasons) {
             $nama = $it['nama_barang_snapshot'] ?: ($it['nama_barang'] ?: ('ID ' . $it['barang_id']));
             $deficient[] = [
                 'barang_id' => (int) $it['barang_id'],
                 'nama'      => $nama,
                 'qty'       => $qty,
-                'sisa'      => (int) $sisa,
+                'sisa'      => $sisa,
             ];
+            if ($enforce_rules) {
+                $last = count($deficient) - 1;
+                $deficient[$last]['minimum'] = $minimum;
+                $deficient[$last]['reasons'] = $reasons;
+            }
         }
     }
     return $deficient;
@@ -280,9 +302,9 @@ public function stok_message($deficient)
 {
     $parts = [];
     foreach ($deficient as $d) {
-        $parts[] = $d['nama'] . ' x' . (int) $d['qty'] . ' (sisa ' . (int) $d['sisa'] . ')';
+        $parts[] = $d['nama'] . ': ' . implode(', ', $d['reasons']);
     }
-    return 'Stok tidak mencukupi untuk tiket ini. Input barang masuk dulu: ' . implode(', ', $parts);
+    return 'Tiket tidak dapat diambil. ' . implode('; ', $parts) . '.';
 }
 
 /* =========================================================
@@ -306,8 +328,15 @@ public function take_ticket($ticket_id, $user_id)
 
     if (!$ticket) return false;
 
-    // INFO stok: non-blocking, lanjut flip On Progress. deficient hanya warning.
-    $deficient = $this->check_stok_ticket($ticket_id);
+    // Tolak sebelum status atau penugasan tiket berubah.
+    $deficient = $this->validate_stok_ticket($ticket_id);
+    if (!empty($deficient)) {
+        return [
+            'ok' => false,
+            'message' => $this->stok_message($deficient),
+            'deficient' => $deficient,
+        ];
+    }
 
     // ✅ GUNAKAN Ticket_model->update() BIAR KIRIM EMAIL
     $this->load->model('Ticket_model');
@@ -322,14 +351,6 @@ public function take_ticket($ticket_id, $user_id)
         ->where('id', $teknisi['id'])
         ->update('teknisi', ['status' => 'busy']);
 
-    // Tetap array ok + warning bila stok kurang.
-    if (!empty($deficient)) {
-        return [
-            'ok'        => true,
-            'warning'   => $this->stok_message($deficient),
-            'deficient' => $deficient,
-        ];
-    }
     return true;
 }
 

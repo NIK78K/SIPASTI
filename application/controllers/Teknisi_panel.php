@@ -169,9 +169,16 @@ public function take_ticket($ticket_id)
             return;
         }
 
-        // INFO stok: non-blocking, lanjut take. deficient hanya warning.
-        $deficient = $this->Teknisi_model->check_stok_ticket($ticket_id);
-        $stok_warning = !empty($deficient) ? $this->Teknisi_model->stok_message($deficient) : null;
+        // Tolak sebelum membuat teknisi sementara atau mengubah status tiket.
+        $deficient = $this->Teknisi_model->validate_stok_ticket($ticket_id);
+        if (!empty($deficient)) {
+            echo json_encode([
+                'status' => 'error',
+                'message' => $this->Teknisi_model->stok_message($deficient),
+                'deficient_items' => $deficient,
+            ]);
+            return;
+        }
 
         $this->db->insert('teknisi', [
             'user_id'  => $user_id,
@@ -190,13 +197,7 @@ public function take_ticket($ticket_id)
         $this->_sync_peminjaman_status($ticket_id, 'Disetujui');
         $this->_sync_kendaraan_status($ticket_id, 'Disetujui');
 
-        // Selalu success; warning stok sebagai info.
-        $resp = ['status' => 'success', 'message' => 'Tiket berhasil diambil'];
-        if ($stok_warning) {
-            $resp['warning'] = $stok_warning;
-            $resp['deficient_items'] = $deficient;
-        }
-        echo json_encode($resp);
+        echo json_encode(['status' => 'success', 'message' => 'Tiket berhasil diambil']);
         return;
     }
 
@@ -206,21 +207,17 @@ public function take_ticket($ticket_id)
         return;
     }
 
-    // INFO stok: non-blocking, lanjut take. deficient hanya warning.
-    $info_deficient = $this->Teknisi_model->check_stok_ticket($ticket_id);
-    $info_warning = !empty($info_deficient) ? $this->Teknisi_model->stok_message($info_deficient) : null;
-
     $result = $this->Teknisi_model->take_ticket($ticket_id, $user_id);
 
-    // Model baru return array ok+warning; model lama return bool true.
-    $warning = $info_warning;
-    $warn_items = $info_deficient;
     if (is_array($result)) {
         if (empty($result['ok'])) {
-            echo json_encode(['status' => 'error', 'message' => 'Tiket sudah diambil teknisi lain']);
+            echo json_encode([
+                'status' => 'error',
+                'message' => $result['message'] ?? 'Tiket sudah diambil teknisi lain',
+                'deficient_items' => $result['deficient'] ?? [],
+            ]);
             return;
         }
-        if (!empty($result['warning'])) { $warning = $result['warning']; $warn_items = $result['deficient'] ?? $warn_items; }
         $result = true;
     }
 
@@ -230,11 +227,8 @@ public function take_ticket($ticket_id)
         $this->_sync_kendaraan_status($ticket_id, 'Disetujui');
     }
 
-    // Selalu lanjut take; warning stok sebagai info.
     if ($result) {
-        $resp = ['status' => 'success', 'message' => 'Tiket berhasil diambil'];
-        if ($warning) { $resp['warning'] = $warning; $resp['deficient_items'] = $warn_items; }
-        echo json_encode($resp);
+        echo json_encode(['status' => 'success', 'message' => 'Tiket berhasil diambil']);
         return;
     }
     echo json_encode(['status' => 'error', 'message' => 'Tiket sudah diambil teknisi lain']);
