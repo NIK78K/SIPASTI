@@ -214,6 +214,8 @@ if (!function_exists('persediaan_form_data')) {
             'tanggal_butuh'   => trim($tanggal_match[1] ?? '') ?: '-',
             'unit_kerja'      => trim($unit_match[1] ?? '') ?: '-',
             'pemohon'         => $t['pelapor'] ?? $t['nama_user'] ?? $t['user_name'] ?? '-',
+            'is_pengajuan'    => isPengajuanPersediaan($t),
+            'status'          => $t['status'] ?? 'Menunggu',
             'items'           => $items,
         ];
     }
@@ -1153,8 +1155,9 @@ foreach (($tickets ?? []) as $t) {
                             <th style="padding:10px 12px;text-align:center;border:1px solid #ddd6fe;width:52px;">NO</th>
                             <th style="padding:10px 12px;text-align:left;border:1px solid #ddd6fe;">KODE BARANG</th>
                             <th style="padding:10px 12px;text-align:left;border:1px solid #ddd6fe;">NAMA BARANG</th>
-                            <th style="padding:10px 12px;text-align:right;border:1px solid #ddd6fe;width:100px;">DIMINTA</th>
-                            <th style="padding:10px 12px;text-align:right;border:1px solid #ddd6fe;width:100px;">DISETUJUI</th>
+                            <th id="pm_th_diminta" style="padding:10px 12px;text-align:right;border:1px solid #ddd6fe;width:100px;">DIMINTA</th>
+                            <th id="pm_th_disetujui" style="padding:10px 12px;text-align:right;border:1px solid #ddd6fe;width:100px;">DISETUJUI</th>
+                            <th id="pm_th_status" style="display:none;padding:10px 12px;text-align:left;border:1px solid #ddd6fe;width:120px;">STATUS</th>
                             <th style="padding:10px 12px;text-align:left;border:1px solid #ddd6fe;width:140px;">KETERANGAN</th>
                         </tr>
                     </thead>
@@ -1545,11 +1548,16 @@ foreach (($tickets ?? []) as $t) {
         document.getElementById('pm_pemohon').textContent = form.pemohon || '-';
         document.getElementById('pm_teknisi').textContent = data.nama_teknisi || '-';
 
+        var isPengajuan = !!form.is_pengajuan;
+        document.getElementById('pm_th_diminta').style.display = isPengajuan ? 'none' : '';
+        document.getElementById('pm_th_disetujui').style.display = isPengajuan ? 'none' : '';
+        document.getElementById('pm_th_status').style.display = isPengajuan ? '' : 'none';
+
         var rows = document.getElementById('pm_items');
         rows.innerHTML = '';
         var items = Array.isArray(form.items) ? form.items : [];
         if (!items.length) {
-            rows.innerHTML = '<tr><td colspan="6" style="padding:18px;text-align:center;color:#94a3b8;border:1px solid #e2e8f0;">Data barang tidak tersedia</td></tr>';
+            rows.innerHTML = '<tr><td colspan="' + (isPengajuan ? 5 : 6) + '" style="padding:18px;text-align:center;color:#94a3b8;border:1px solid #e2e8f0;">Data barang tidak tersedia</td></tr>';
         } else {
             items.forEach(function(item, index) {
                 var row = document.createElement('tr');
@@ -1557,14 +1565,24 @@ foreach (($tickets ?? []) as $t) {
                 var accText = (item.disetujui !== null && item.disetujui !== undefined && item.disetujui !== '')
                     ? item.disetujui + ' ' + (item.satuan || 'pcs') : '-';
                 var ketText = item.keterangan ? item.keterangan : '-';
-                [
+                var cells = [
                     { value: index + 1, align: 'center' },
                     { value: item.kode || '-', align: 'left' },
-                    { value: item.nama || '-', align: 'left' },
-                    { value: (item.jumlah || 0) + ' ' + (item.satuan || 'pcs'), align: 'right' },
-                    { value: accText, align: 'right' },
-                    { value: ketText, align: 'left' }
-                ].forEach(function(cell) {
+                    { value: item.nama || '-', align: 'left' }
+                ];
+                if (isPengajuan) {
+                    var status = form.status === 'Selesai' ? 'Disetujui'
+                        : (form.status === 'Dibatalkan' || form.status === 'Ditolak' ? 'Ditolak'
+                            : (form.status === 'On Progress' ? 'Diproses' : 'Menunggu'));
+                    cells.push({ value: status, align: 'left' });
+                } else {
+                    cells.push(
+                        { value: (item.jumlah || 0) + ' ' + (item.satuan || 'pcs'), align: 'right' },
+                        { value: accText, align: 'right' }
+                    );
+                }
+                cells.push({ value: ketText, align: 'left' });
+                cells.forEach(function(cell) {
                     var td = document.createElement('td');
                     td.textContent = cell.value;
                     td.style.cssText = 'padding:9px 12px;border:1px solid #e2e8f0;color:#334155;text-align:' + cell.align + ';';
