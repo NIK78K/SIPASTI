@@ -610,7 +610,7 @@ public function pengajuan_persediaan()
 
     $keperluan          = trim($this->input->post('keperluan', true) ?? '');
     $unit_kerja         = trim($this->input->post('unit_kerja', true) ?? '');
-    $tanggal_permintaan = trim($this->input->post('tanggal_permintaan', true) ?: ($this->input->post('tanggal_dibutuhkan', true) ?? ''));
+    $tanggal_permintaan = date('Y-m-d');
 
     if ($keperluan === '') {
         $this->session->set_flashdata('error', 'Keperluan wajib diisi.');
@@ -748,15 +748,6 @@ public function pengajuan_persediaan()
         $this->session->set_flashdata('error', 'Isi minimal 1 barang yang diajukan.');
         redirect($back);
         exit;
-    }
-
-    if ($tanggal_permintaan !== '') {
-        $d = DateTime::createFromFormat('Y-m-d', $tanggal_permintaan);
-        if (!$d || $d->format('Y-m-d') !== $tanggal_permintaan || $tanggal_permintaan < date('Y-m-d')) {
-            $this->session->set_flashdata('error', 'Tanggal permintaan tidak valid. Pilih hari ini atau tanggal ke depan.');
-            redirect($back);
-            exit;
-        }
     }
 
     $kategori_id = $this->User_ticket_model->get_kategori_id_by_slug('permintaan');
