@@ -1,4 +1,9 @@
-<?php $current = uri_string(); ?>
+<?php
+$current = uri_string();
+$openInventoryPersediaanMenu = $current === 'inventory_persediaan';
+$openMasterPersediaanMenu = in_array($current, ['kategori_persediaan', 'barang_persediaan', 'stok_awal_persediaan']);
+$openLaporanUmumMenu = in_array($current, ['laporan/kartu_persediaan', 'laporan/bulanan_persediaan', 'laporan/tahunan_persediaan']);
+?>
 
 <!-- HEADER -->
 <div class="fixed top-0 left-0 right-0 z-50 flex items-center gap-4 bg-gradient-to-r from-blue-950 to-blue-800 px-6 py-3 shadow-lg">    
@@ -184,6 +189,17 @@
     </svg>
     Transaksi Barang Persediaan
 </a>
+
+<!-- INVENTORY PERSEDIAAN -->
+<a href="<?= base_url('inventory_persediaan') ?>"
+   class="flex items-center gap-3 px-3 py-2 rounded
+   <?= $openInventoryPersediaanMenu ? 'bg-[#111827] text-white' : 'text-gray-300 hover:bg-[#111827]' ?>">
+    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M20.25 7.5l-.625 10.632a2.25 2.25 0 01-2.247 2.118H6.622a2.25 2.25 0 01-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z"/>
+    </svg>
+    Inventory Persediaan
+</a>
             <!-- REKAP & LAPORAN -->
             <?php
             $openLaporanMenu = in_array($current, ['laporan', 'rekap_zoom', 'rekap_bulanan']);
@@ -235,7 +251,7 @@
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                   d="M9 17v-6m4 6V7m4 10V11M5 21h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v14a2 2 0 002 2z"/>
                         </svg>
-                        Laporan Umum
+                        Laporan Persediaan
                     </div>
                     <svg id="<?= $idLU ?>Arrow" class="w-4 h-4 transition-transform duration-200 <?= $openLaporanUmumMenu ? 'rotate-180' : '' ?>"
                          fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -257,6 +273,42 @@
                        class="flex items-center gap-2 px-3 py-1.5 rounded text-xs
                               <?= $current == 'laporan/tahunan_persediaan' ? 'text-white bg-[#1f2937]' : 'text-gray-400 hover:bg-[#1f2937] hover:text-white' ?>">
                         Rekap Tahunan
+                    </a>
+                </div>
+            </div>
+            <!-- MASTER PERSEDIAAN -->
+            <?php $idMP = 'master_persediaan'; ?>
+            <div>
+                <button onclick="toggleMenu('<?= $idMP ?>')"
+                        class="flex items-center justify-between w-full px-3 py-2 rounded
+                               <?= $openMasterPersediaanMenu ? 'bg-[#111827] text-white' : 'text-gray-300 hover:bg-[#111827]' ?>">
+                    <div class="flex items-center gap-3">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                  d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
+                        </svg>
+                        Master Persediaan
+                    </div>
+                    <svg id="<?= $idMP ?>Arrow" class="w-4 h-4 transition-transform duration-200 <?= $openMasterPersediaanMenu ? 'rotate-180' : '' ?>"
+                         fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 9l6 6 6-6"/>
+                    </svg>
+                </button>
+                <div id="<?= $idMP ?>Menu" class="<?= $openMasterPersediaanMenu ? '' : 'hidden' ?> ml-7 mt-1 space-y-1 bg-[#111827] rounded p-1">
+                    <a href="<?= base_url('kategori_persediaan') ?>"
+                       class="flex items-center gap-2 px-3 py-1.5 rounded text-xs
+                              <?= $current == 'kategori_persediaan' ? 'text-white bg-[#1f2937]' : 'text-gray-400 hover:bg-[#1f2937] hover:text-white' ?>">
+                        Master Kategori Barang Persediaan
+                    </a>
+                    <a href="<?= base_url('barang_persediaan') ?>"
+                       class="flex items-center gap-2 px-3 py-1.5 rounded text-xs
+                              <?= $current == 'barang_persediaan' ? 'text-white bg-[#1f2937]' : 'text-gray-400 hover:bg-[#1f2937] hover:text-white' ?>">
+                        Master Barang Persediaan
+                    </a>
+                    <a href="<?= base_url('stok_awal_persediaan') ?>"
+                       class="flex items-center gap-2 px-3 py-1.5 rounded text-xs
+                              <?= $current == 'stok_awal_persediaan' ? 'text-white bg-[#1f2937]' : 'text-gray-400 hover:bg-[#1f2937] hover:text-white' ?>">
+                        Master Stok Awal Persediaan
                     </a>
                 </div>
             </div>

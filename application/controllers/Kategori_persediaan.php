@@ -7,10 +7,10 @@ class Kategori_persediaan extends CI_Controller {
     {
         parent::__construct();
 
-        // ================= PROTEKSI ADMIN =================
+        // ================= PROTEKSI AKSES =================
         if (
             !$this->session->userdata('logged_in') ||
-            !in_array($this->session->userdata('role'), ['admin','superadmin'])
+            !in_array($this->session->userdata('role'), ['admin','superadmin','teknisi'])
         ) {
             redirect('auth/login');
         }
@@ -26,7 +26,11 @@ class Kategori_persediaan extends CI_Controller {
         $data['kategori'] = $this->Kategori_persediaan_model->get_all();
 
         $this->load->view('layout/header');
-        $this->load->view('layout/sidebar');
+        if ($this->session->userdata('role') === 'teknisi') {
+            $this->load->view('layout/sidebar_teknisi');
+        } else {
+            $this->load->view('layout/sidebar');
+        }
         $this->load->view('admin/kategori_persediaan/index', $data);
         $this->load->view('layout/footer');
     }

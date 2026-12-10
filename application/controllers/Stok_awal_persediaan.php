@@ -20,7 +20,11 @@ class Stok_awal_persediaan extends CI_Controller {
         $data['barang_list'] = $this->Barang_persediaan_model->get_all_with_kategori();
 
         $this->load->view('layout/header', $data);
-        $this->load->view('layout/sidebar');
+        if ($this->session->userdata('role') === 'teknisi') {
+            $this->load->view('layout/sidebar_teknisi');
+        } else {
+            $this->load->view('layout/sidebar');
+        }
         $this->load->view('admin/stok_awal_persediaan/index', $data);
         $this->load->view('layout/footer');
     }

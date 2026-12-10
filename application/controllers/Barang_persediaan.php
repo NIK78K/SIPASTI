@@ -21,7 +21,11 @@ class Barang_persediaan extends CI_Controller {
         $data['kategori'] = $this->Barang_persediaan_model->get_kategori_grouped();
 
         $this->load->view('layout/header', $data);
-        $this->load->view('layout/sidebar');
+        if ($this->session->userdata('role') === 'teknisi') {
+            $this->load->view('layout/sidebar_teknisi');
+        } else {
+            $this->load->view('layout/sidebar');
+        }
         $this->load->view('admin/barang_persediaan/index', $data);
         $this->load->view('layout/footer');
     }

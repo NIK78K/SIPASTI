@@ -58,7 +58,11 @@ class Inventory_persediaan extends CI_Controller {
             'periode' => date('F Y'),
         ];
         $this->load->view('layout/header');
-        $this->load->view('layout/sidebar');
+        if ($this->session->userdata('role') === 'teknisi') {
+            $this->load->view('layout/sidebar_teknisi');
+        } else {
+            $this->load->view('layout/sidebar');
+        }
         $this->load->view('inventory_persediaan/index', $data);
         $this->load->view('layout/footer');
     }
