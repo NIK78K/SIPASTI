@@ -554,10 +554,10 @@ $pendingTicketId = (int) $pending_rating_barang['ticket_id'];
         </div>
         <div class="grid grid-cols-2 gap-3">
             <div>
-                <label class="text-xs font-bold text-gray-700">Unit kerja</label>
+                <label class="text-xs font-bold text-gray-700">Tim Kerja</label>
                 <select name="unit_kerja"
                     class="mt-1 h-12 w-full rounded-xl border-2 border-gray-200 bg-white px-4 text-sm text-gray-800 font-medium transition-all">
-                    <option value="">-- Pilih unit kerja --</option>
+                    <option value="">-- Pilih Tim Kerja --</option>
                     <?php foreach (($unit_kerja_list ?? []) as $uk): ?>
                         <option value="<?= htmlspecialchars($uk) ?>" <?= (string) ($unit_kerja_default ?? '') === (string) $uk ? 'selected' : '' ?>><?= htmlspecialchars($uk) ?></option>
                     <?php endforeach; ?>
