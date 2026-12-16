@@ -223,6 +223,38 @@ if (!function_exists('persediaan_form_data')) {
                     }
                 }
             }
+            if (empty($items) && isPengajuanPersediaan($t)) {
+                foreach (explode("\n", $jk) as $line) {
+                    $line = trim($line);
+                    if (strpos($line, '- ') !== 0) continue;
+
+                    $raw = trim(substr($line, 2));
+                    $kode = '';
+                    if (preg_match('/^\[([A-Za-z0-9\-]+)\]\s*(.*)$/', $raw, $m)) {
+                        $kode = trim($m[1]);
+                        $raw = trim($m[2]);
+                    }
+                    $raw = trim(preg_replace('/\s*\[Kategori:[^\]]+\]/i', '', $raw));
+                    $raw = trim(preg_replace('/\s*\[img:[^\]]+\]/i', '', $raw));
+                    $keterangan = '';
+                    if (preg_match('/^(.*?)\s*\(([^()]*)\)\s*$/', $raw, $m)) {
+                        $raw = trim($m[1]);
+                        $keterangan = trim($m[2]);
+                    }
+                    if ($raw === '') continue;
+
+                    $items[] = [
+                        'barang_id' => 0,
+                        'kode' => $kode ?: '-',
+                        'nama' => $raw,
+                        'jumlah' => 0,
+                        'satuan' => 'pcs',
+                        'rating' => null,
+                        'disetujui' => null,
+                        'keterangan' => $keterangan !== '' ? $keterangan : '-',
+                    ];
+                }
+            }
         }
 
         $ringkasan = (string) ($t['jenis_kerusakan'] ?? '');

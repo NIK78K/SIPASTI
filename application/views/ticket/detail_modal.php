@@ -151,7 +151,7 @@ if (empty($persediaan_items_ticket) && $is_persediaan) {
     if ($is_pengajuan && preg_match('/\[pengajuan_items_json:\s*(.+?)\s*\](?:\r?\n|$)/s', $ticket['jenis_kerusakan'] ?? '', $mj)) {
         $jk_items_json = json_decode($mj[1], true);
     }
-    if ($is_pengajuan && is_array($jk_items_json)) {
+    if ($is_pengajuan && is_array($jk_items_json) && !empty($jk_items_json)) {
         foreach ($jk_items_json as $item) {
             $kode = !empty($item['kode']) ? $item['kode'] : (!empty($item['kode_barang']) ? $item['kode_barang'] : '');
             if ((empty($kode) || $kode === '-') && !empty($item['nama']) && isset($this->db)) {
