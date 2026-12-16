@@ -14,7 +14,7 @@ class User_ticket extends CI_Controller {
             redirect('auth/login');
         }
 
-        $this->load->model('User_ticket_model');
+        $this->load->model(['User_ticket_model', 'Master_tim_kerja_model']);
     }
 /* ===============================
    FORM KATEGORI LAINNYA
@@ -273,6 +273,27 @@ private function _unit_kerja_options()
     return [$unit_kerja_list, $unit_kerja_default];
 }
 
+private function _tim_kerja_persediaan_options()
+{
+    $year = (int) date('Y');
+    $tim_kerja_list = $this->Master_tim_kerja_model->get_active_names($year);
+    $profile_value = trim($this->db
+        ->select('unit_kerja')
+        ->where('user_id', $this->session->userdata('user_id'))
+        ->get('user_profiles')
+        ->row('unit_kerja') ?? '');
+    $tim_kerja_default = in_array($profile_value, $tim_kerja_list, true) ? $profile_value : '';
+
+    return [$tim_kerja_list, $tim_kerja_default];
+}
+
+private function _valid_persediaan_tim_kerja($name, $legacy_name = '')
+{
+    return $name === ''
+        || $this->Master_tim_kerja_model->is_active_name($name, (int) date('Y'))
+        || ($legacy_name !== '' && $name === $legacy_name);
+}
+
 /* ===============================
    PEMILIH JENIS LAYANAN BARANG PERSEDIAAN
 ================================ */
@@ -295,7 +316,7 @@ public function permintaan_persediaan()
     $bulan = (int) date('n');
     $tahun = (int) date('Y');
 
-    list($unit_kerja_list, $unit_kerja_default) = $this->_unit_kerja_options();
+    list($unit_kerja_list, $unit_kerja_default) = $this->_tim_kerja_persediaan_options();
 
     $data = [
         'kategori_list' => $this->Barang_persediaan_model->get_kategori_grouped(),
@@ -488,6 +509,12 @@ public function checkout_persediaan()
     $unit_kerja         = trim($this->input->post('unit_kerja', true) ?? '');
     $tanggal_permintaan = date('Y-m-d');
 
+    if (!$this->_valid_persediaan_tim_kerja($unit_kerja)) {
+        $this->session->set_flashdata('error', 'Tim Kerja tidak valid atau sudah nonaktif.');
+        redirect('user_ticket/permintaan_persediaan');
+        exit;
+    }
+
     if ($judul === '' && $keperluan === '') {
         $this->session->set_flashdata('error', 'Judul/Keperluan wajib diisi.');
         redirect('user_ticket/permintaan_persediaan');
@@ -542,7 +569,7 @@ public function checkout_persediaan()
     $ringkas   = array_merge($ringkas, $lines);
     $ringkas[] = '';
     $ringkas[] = 'Keperluan: ' . $keperluan;
-    if ($unit_kerja !== '') $ringkas[] = 'Unit Kerja: ' . $unit_kerja;
+    if ($unit_kerja !== '') $ringkas[] = 'Tim Kerja: ' . $unit_kerja;
     if ($tanggal_permintaan !== '') $ringkas[] = 'Tanggal permintaan: ' . $tanggal_permintaan;
     $ringkas[] = 'Total: ' . count($lines) . ' jenis, ' . $total_qty . ' item';
     $ringkas[] = 'Catatan: keranjang hanya menandai kebutuhan, stok berkurang saat teknisi menyetujui.';
@@ -582,7 +609,7 @@ public function pengajuan_persediaan()
 {
     /* ---------- GET: tampilkan form pengajuan ---------- */
     if (!$this->input->post()) {
-        list($unit_kerja_list, $unit_kerja_default) = $this->_unit_kerja_options();
+        list($unit_kerja_list, $unit_kerja_default) = $this->_tim_kerja_persediaan_options();
 
         $kategori_persediaan = $this->db
             ->order_by('kode', 'ASC')
@@ -611,6 +638,12 @@ public function pengajuan_persediaan()
     $keperluan          = trim($this->input->post('keperluan', true) ?? '');
     $unit_kerja         = trim($this->input->post('unit_kerja', true) ?? '');
     $tanggal_permintaan = date('Y-m-d');
+
+    if (!$this->_valid_persediaan_tim_kerja($unit_kerja)) {
+        $this->session->set_flashdata('error', 'Tim Kerja tidak valid atau sudah nonaktif.');
+        redirect($back);
+        exit;
+    }
 
     if ($keperluan === '') {
         $this->session->set_flashdata('error', 'Keperluan wajib diisi.');
@@ -774,7 +807,7 @@ public function pengajuan_persediaan()
     $ringkas   = array_merge($ringkas, $lines);
     $ringkas[] = '';
     $ringkas[] = 'Keperluan: ' . $keperluan;
-    if ($unit_kerja !== '') $ringkas[] = 'Unit Kerja: ' . $unit_kerja;
+    if ($unit_kerja !== '') $ringkas[] = 'Tim Kerja: ' . $unit_kerja;
     if ($tanggal_permintaan !== '') $ringkas[] = 'Tanggal permintaan: ' . $tanggal_permintaan;
     $ringkas[] = 'Total: ' . count($items) . ' jenis diajukan';
     $ringkas[] = 'Catatan: barang belum ada di daftar persediaan, menunggu verifikasi admin/teknisi.';
@@ -929,7 +962,7 @@ public function history()
         if (!empty($qp)) $ulasanUrl .= '?' . implode('&', $qp);
 
         $ulasan_data = $this->User_ticket_model->get_ulasan_barang($barang_id);
-        list($unit_kerja_list, $unit_kerja_default) = $this->_unit_kerja_options();
+        list($unit_kerja_list, $unit_kerja_default) = $this->_tim_kerja_persediaan_options();
 
         $total_disetujui = 0;
         if ($this->db->table_exists('ticket_persediaan_items')) {
@@ -1050,7 +1083,7 @@ public function history()
         if (!empty($qp)) $detailUrl .= '?' . implode('&', $qp);
 
         $ulasan_data = $this->User_ticket_model->get_ulasan_barang($barang_id);
-        list($unit_kerja_list, $unit_kerja_default) = $this->_unit_kerja_options();
+        list($unit_kerja_list, $unit_kerja_default) = $this->_tim_kerja_persediaan_options();
 
         $total_disetujui = 0;
         if ($this->db->table_exists('ticket_persediaan_items')) {
@@ -1317,7 +1350,7 @@ public function edit_persediaan($ticket_id)
     $tahun = (int) date('Y');
 
     $this->load->model('Barang_persediaan_model');
-    list($unit_kerja_list, $unit_kerja_default) = $this->_unit_kerja_options();
+    list($unit_kerja_list, $unit_kerja_default) = $this->_tim_kerja_persediaan_options();
 
     $parsed = $this->_parse_persediaan_ringkas($ticket['jenis_kerusakan'] ?? '', $ticket['kebutuhan'] ?? '');
 
@@ -1371,6 +1404,17 @@ public function update_persediaan($ticket_id)
     $unit_kerja         = trim($this->input->post('unit_kerja', true) ?? '');
     $tanggal_permintaan = trim($this->input->post('tanggal_permintaan', true) ?: ($this->input->post('tanggal_dibutuhkan', true) ?? ''));
     $items_post         = $this->input->post('items');
+
+    $parsed_existing = $this->_parse_persediaan_ringkas($ticket['jenis_kerusakan'] ?? '', $ticket['kebutuhan'] ?? '');
+    $legacy_unit_kerja = trim((string) ($parsed_existing['unit_kerja'] ?? ''));
+    if (!$this->_valid_persediaan_tim_kerja($unit_kerja, $legacy_unit_kerja)) {
+        $this->session->set_flashdata('error', 'Tim Kerja tidak valid atau sudah nonaktif.');
+        redirect($back);
+        exit;
+    }
+    if ($unit_kerja === '' && $legacy_unit_kerja !== '' && !$this->Master_tim_kerja_model->is_active_name($legacy_unit_kerja, (int) date('Y'))) {
+        $unit_kerja = $legacy_unit_kerja;
+    }
 
     if ($judul === '' && $keperluan === '') {
         $this->session->set_flashdata('error', 'Judul/Keperluan wajib diisi.');
@@ -1499,7 +1543,7 @@ public function edit_pengajuan_persediaan($ticket_id)
         exit;
     }
 
-    list($unit_kerja_list, $unit_kerja_default) = $this->_unit_kerja_options();
+    list($unit_kerja_list, $unit_kerja_default) = $this->_tim_kerja_persediaan_options();
 
     $kategori_persediaan = $this->db
         ->order_by('kode', 'ASC')
@@ -1578,6 +1622,17 @@ public function update_pengajuan_persediaan($ticket_id)
     $keperluan          = trim($this->input->post('keperluan', true) ?? '');
     $unit_kerja         = trim($this->input->post('unit_kerja', true) ?? '');
     $tanggal_permintaan = trim($this->input->post('tanggal_permintaan', true) ?: ($this->input->post('tanggal_dibutuhkan', true) ?? ''));
+
+    $parsed_existing = $this->_parse_pengajuan_ringkas($ticket['jenis_kerusakan'] ?? '', $ticket['kebutuhan'] ?? '');
+    $legacy_unit_kerja = trim((string) ($parsed_existing['unit_kerja'] ?? ''));
+    if (!$this->_valid_persediaan_tim_kerja($unit_kerja, $legacy_unit_kerja)) {
+        $this->session->set_flashdata('error', 'Tim Kerja tidak valid atau sudah nonaktif.');
+        redirect($back);
+        exit;
+    }
+    if ($unit_kerja === '' && $legacy_unit_kerja !== '' && !$this->Master_tim_kerja_model->is_active_name($legacy_unit_kerja, (int) date('Y'))) {
+        $unit_kerja = $legacy_unit_kerja;
+    }
 
     if ($keperluan === '') {
         $this->session->set_flashdata('error', 'Keperluan wajib diisi.');
@@ -1748,7 +1803,7 @@ public function update_pengajuan_persediaan($ticket_id)
     $ringkas   = array_merge($ringkas, $lines);
     $ringkas[] = '';
     $ringkas[] = 'Keperluan: ' . $keperluan;
-    if ($unit_kerja !== '') $ringkas[] = 'Unit Kerja: ' . $unit_kerja;
+    if ($unit_kerja !== '') $ringkas[] = 'Tim Kerja: ' . $unit_kerja;
     if ($tanggal_permintaan !== '') $ringkas[] = 'Tanggal permintaan: ' . $tanggal_permintaan;
     $ringkas[] = 'Total: ' . count($items) . ' jenis diajukan';
     $ringkas[] = 'Catatan: barang belum ada di daftar persediaan, menunggu verifikasi admin/teknisi.';
@@ -1797,7 +1852,7 @@ private function _parse_pengajuan_ringkas($jk, $kebutuhan)
     if (preg_match('/Keperluan:\s*(.+)/i', $jk, $m)) {
         $out['keperluan'] = trim($m[1]);
     }
-    if (preg_match('/Unit Kerja:\s*(.+)/i', $jk, $m)) {
+    if (preg_match('/(?:Unit Kerja|Tim Kerja):\s*(.+)/i', $jk, $m)) {
         $out['unit_kerja'] = trim($m[1]);
     }
     if (preg_match('/Tanggal (?:permintaan|dibutuhkan):\s*(.+)/i', $jk, $m)) {
@@ -1889,7 +1944,7 @@ private function _parse_persediaan_ringkas($jk, $kebutuhan)
     foreach (preg_split("/\r\n|\n/", (string) $jk) as $ln) {
         if (preg_match('/^Judul:\s*(.*)$/', $ln, $m)) $out['judul'] = trim($m[1]);
         elseif (preg_match('/^Keperluan:\s*(.*)$/', $ln, $m)) $out['keperluan'] = trim($m[1]);
-        elseif (preg_match('/^Unit Kerja:\s*(.*)$/', $ln, $m)) $out['unit_kerja'] = trim($m[1]);
+        elseif (preg_match('/^(?:Unit Kerja|Tim Kerja):\s*(.*)$/i', $ln, $m)) $out['unit_kerja'] = trim($m[1]);
         elseif (preg_match('/^Tanggal (?:permintaan|dibutuhkan):\s*(.*)$/i', $ln, $m)) {
             $out['tanggal_permintaan'] = trim($m[1]);
             $out['tanggal_dibutuhkan'] = trim($m[1]);

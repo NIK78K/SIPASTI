@@ -83,7 +83,7 @@
                     <label class="text-xs font-bold text-gray-700">Tim Kerja</label>
                     <select name="unit_kerja"
                         class="mt-1 w-full h-14 rounded-xl px-5 border-2 border-gray-200 focus:border-blue-800 focus:ring-4 focus:ring-blue-100 text-gray-800 font-medium transition-all bg-white hover:border-gray-300">
-                        <option value="">-- Pilih Tim kerja --</option>
+                        <option value="">-- Pilih Tim Kerja --</option>
                         <?php foreach (($unit_kerja_list ?? []) as $uk): ?>
                             <option value="<?= htmlspecialchars($uk) ?>" <?= (string)($unit_kerja_default ?? '') === (string)$uk ? 'selected' : '' ?>><?= htmlspecialchars($uk) ?></option>
                         <?php endforeach; ?>

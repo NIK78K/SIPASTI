@@ -13,7 +13,7 @@ if (!empty($ticket['jenis_kerusakan'])) {
     foreach (explode("\n", $ticket['jenis_kerusakan']) as $ln) {
         $ln = trim($ln);
         if (stripos($ln, 'Keperluan:') === 0) $keperluan_saved = trim(substr($ln, strlen('Keperluan:')));
-        elseif (stripos($ln, 'Unit Kerja:') === 0) $unit_saved = trim(substr($ln, strlen('Unit Kerja:')));
+        elseif (preg_match('/^(?:Unit Kerja|Tim Kerja):\s*(.*)$/i', $ln, $m)) $unit_saved = trim($m[1]);
         elseif (stripos($ln, 'Tanggal permintaan:') === 0) $tgl_saved = trim(substr($ln, strlen('Tanggal permintaan:')));
         elseif (stripos($ln, 'Tanggal dibutuhkan:') === 0) $tgl_saved = trim(substr($ln, strlen('Tanggal dibutuhkan:')));
     }
@@ -184,10 +184,14 @@ foreach ($items_norm as $r) $n_qty += (int) $r['jumlah'];
             <!-- STEP 3: UNIT KERJA + TANGGAL PERMINTAAN -->
             <div class="grid md:grid-cols-2 gap-4 pt-5 border-t-2 border-gray-100">
                 <div>
-                    <label class="text-xs font-bold text-gray-700">Unit Kerja</label>
+                    <label class="text-xs font-bold text-gray-700">Tim Kerja</label>
                     <select name="unit_kerja"
                         class="mt-1 w-full h-14 rounded-xl px-5 border-2 border-gray-200 focus:border-blue-800 focus:ring-4 focus:ring-blue-100 text-gray-800 font-medium transition-all bg-white hover:border-gray-300">
-                        <option value="">-- Pilih unit kerja --</option>
+                        <?php if ($unit_saved !== '' && !in_array($unit_saved, $unit_kerja_list ?? [], true)): ?>
+                            <option value="" selected disabled>Data lama: <?= htmlspecialchars($unit_saved) ?> (nonaktif)</option>
+                        <?php else: ?>
+                            <option value="">-- Pilih Tim Kerja --</option>
+                        <?php endif; ?>
                         <?php foreach (($unit_kerja_list ?? []) as $uk): ?>
                             <option value="<?= htmlspecialchars($uk) ?>" <?= (string) ($unit_saved !== '' ? $unit_saved : ($unit_kerja_default ?? '')) === (string) $uk ? 'selected' : '' ?>><?= htmlspecialchars($uk) ?></option>
                         <?php endforeach; ?>

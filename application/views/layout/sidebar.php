@@ -9,7 +9,7 @@ $openLaporanMenu    = in_array($current, ['laporan','rekap','rekap_inventory','r
 $openLaporanUmumMenu = in_array($current, ['laporan/kartu_persediaan','laporan/bulanan_persediaan','laporan/tahunan_persediaan']);
 // Master Data sekarang include master_kendaraan
 $openMasterMenu = in_array($current, [
-    'master_kategori','sub_kategori','master_lokasi','barang',
+    'master_kategori','sub_kategori','master_lokasi','master_tim_kerja','barang',
     'master_ruang_rapat','master_pegawai','master_kendaraan','master_bmn'
 ]);
 $openMasterPersediaanMenu = in_array($current, [
@@ -294,6 +294,7 @@ $openToolsMenu      = in_array($current, ['inventory/scan_camera']);
                     <a class="<?= $current=='sub_kategori'?'sub-active':'' ?>" href="<?= base_url('sub_kategori') ?>">Master Sub Kategori</a>
                     <a class="<?= $current=='barang'?'sub-active':'' ?>" href="<?= base_url('barang') ?>">Master Barang</a>
                     <a class="<?= $current=='master_lokasi'?'sub-active':'' ?>" href="<?= base_url('master_lokasi') ?>">Master Lokasi</a>
+                    <a class="<?= $current=='master_tim_kerja'?'sub-active':'' ?>" href="<?= base_url('master_tim_kerja') ?>">Master Tim Kerja</a>
                     <a class="<?= $current=='master_ruang_rapat'?'sub-active':'' ?>" href="<?= base_url('master_ruang_rapat') ?>">Master Ruang Rapat</a>
                     <a class="<?= $current=='master_pegawai'?'sub-active':'' ?>" href="<?= base_url('master_pegawai') ?>">Master Pegawai</a>
                     <!-- ▼ BARU -->

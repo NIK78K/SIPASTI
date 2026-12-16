@@ -22,7 +22,7 @@
                 </span>
             </div>
             <h1 class="text-2xl md:text-3xl font-extrabold text-slate-800 tracking-tight">Edit Pengajuan Barang</h1>
-            <p class="text-xs md:text-sm text-slate-500 mt-1">Perbarui daftar barang yang diajukan, keperluan, atau unit kerja.</p>
+            <p class="text-xs md:text-sm text-slate-500 mt-1">Perbarui daftar barang yang diajukan, keperluan, atau Tim Kerja.</p>
         </div>
         <div class="flex-shrink-0">
             <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200">
@@ -83,10 +83,14 @@
             <!-- STEP 3: UNIT KERJA + TANGGAL -->
             <div class="grid md:grid-cols-2 gap-4 pt-5 border-t-2 border-gray-100">
                 <div>
-                    <label class="text-xs font-bold text-gray-700">Unit Kerja</label>
+                    <label class="text-xs font-bold text-gray-700">Tim Kerja</label>
                     <select name="unit_kerja"
                         class="mt-1 w-full h-14 rounded-xl px-5 border-2 border-gray-200 focus:border-blue-800 focus:ring-4 focus:ring-blue-100 text-gray-800 font-medium transition-all bg-white hover:border-gray-300">
-                        <option value="">-- Pilih unit kerja --</option>
+                        <?php if (!empty($parsed['unit_kerja']) && !in_array($parsed['unit_kerja'], $unit_kerja_list ?? [], true)): ?>
+                            <option value="" selected disabled>Data lama: <?= htmlspecialchars($parsed['unit_kerja']) ?> (nonaktif)</option>
+                        <?php else: ?>
+                            <option value="">-- Pilih Tim Kerja --</option>
+                        <?php endif; ?>
                         <?php foreach (($unit_kerja_list ?? []) as $uk): ?>
                             <option value="<?= htmlspecialchars($uk) ?>" <?= (string)($unit_kerja_default ?? '') === (string)$uk ? 'selected' : '' ?>><?= htmlspecialchars($uk) ?></option>
                         <?php endforeach; ?>
