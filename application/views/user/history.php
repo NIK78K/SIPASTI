@@ -258,7 +258,7 @@ if (!function_exists('persediaan_form_data')) {
         }
 
         $ringkasan = (string) ($t['jenis_kerusakan'] ?? '');
-        preg_match('/Unit Kerja:\s*(.+)/i', $ringkasan, $unit_match);
+        preg_match('/(?:Tim Kerja|Unit Kerja):\s*(.+)/i', $ringkasan, $unit_match);
         preg_match('/Tanggal (?:permintaan|dibutuhkan):\s*(.+)/i', $ringkasan, $tanggal_match);
 
         return [
