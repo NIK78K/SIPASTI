@@ -29,6 +29,27 @@ class Barang_persediaan_model extends CI_Model {
                 ]
             ]);
         }
+        if (!$this->db->field_exists('pengajuan_ticket_id', $this->table)) {
+            $this->load->dbforge();
+            $this->dbforge->add_column($this->table, [
+                'pengajuan_ticket_id' => [
+                    'type' => 'INT',
+                    'constraint' => 11,
+                    'null' => TRUE,
+                    'after' => 'status'
+                ]
+            ]);
+        }
+        if (!$this->db->field_exists('kode_terakhir', 'master_kategori_persediaan')) {
+            $this->load->dbforge();
+            $this->dbforge->add_column('master_kategori_persediaan', [
+                'kode_terakhir' => [
+                    'type' => 'VARCHAR',
+                    'constraint' => 30,
+                    'null' => TRUE
+                ]
+            ]);
+        }
     }
 
     public function get_all_with_kategori() {
@@ -378,41 +399,180 @@ class Barang_persediaan_model extends CI_Model {
     }
 
     public function next_kode($kategori_id, $except_id = NULL) {
-        $this->db->select('k.kode AS kategori_kode');
-        $this->db->from('master_kategori_persediaan k');
-        $this->db->where('k.id', $kategori_id);
-        $kat = $this->db->get()->row();
-        if (!$kat || empty($kat->kategori_kode)) return NULL;
-        $prefix = trim($kat->kategori_kode) . '-';
+        $sequence = $this->_kode_sequence($kategori_id, $except_id);
+        if (!$sequence) return NULL;
+        return $sequence['prefix'] . $this->_format_kode_suffix($sequence['max'] + 1, $sequence['width']);
+    }
 
-        $this->db->select('b.kode_barang');
-        $this->db->from($this->table . ' b');
-        $this->db->join('master_kategori_persediaan k', 'k.id = b.kategori_id', 'left');
-        $this->db->where('b.kategori_id', $kategori_id);
-        $this->db->like('b.kode_barang', $prefix, 'after');
-        if ($except_id) $this->db->where('b.id !=', $except_id);
-        $rows = $this->db->get()->result();
+    public function reserve_next_kode($kategori_id) {
+        $this->db->trans_begin();
+        $this->db->query(
+            'SELECT id FROM master_kategori_persediaan WHERE id = ? FOR UPDATE',
+            [(int) $kategori_id]
+        );
+        if (!$this->db->trans_status()) {
+            $this->db->trans_rollback();
+            return NULL;
+        }
 
+        $sequence = $this->_kode_sequence($kategori_id);
+        if (!$sequence) {
+            $this->db->trans_rollback();
+            return NULL;
+        }
+
+        $suffix = $this->_format_kode_suffix($sequence['max'] + 1, $sequence['width']);
+        $updated = $this->db->where('id', (int) $kategori_id)
+                            ->update('master_kategori_persediaan', ['kode_terakhir' => $suffix]);
+        if (!$updated || !$this->db->trans_status()) {
+            $this->db->trans_rollback();
+            return NULL;
+        }
+
+        $this->db->trans_commit();
+        return $sequence['prefix'] . $suffix;
+    }
+
+    private function _kode_sequence($kategori_id, $except_id = NULL) {
+        $category = $this->db->select('kode, kode_terakhir')
+                             ->where('id', (int) $kategori_id)
+                             ->get('master_kategori_persediaan')
+                             ->row();
+        if (!$category || empty($category->kode)) return NULL;
+
+        $prefix = trim($category->kode) . '-';
         $max = 0;
         $lengths = [];
-        foreach ($rows as $r) {
-            $kb = isset($r->kode_barang) ? $r->kode_barang : '';
-            if (strpos($kb, $prefix) !== 0) continue;
-            $suffix = substr($kb, strlen($prefix));
+        $this->db->select('kode_barang')
+                 ->where('kategori_id', (int) $kategori_id);
+        if ($except_id) $this->db->where('id !=', (int) $except_id);
+        $rows = $this->db->get($this->table)->result();
+        foreach ($rows as $row) {
+            $code = (string) $row->kode_barang;
+            if (strpos($code, $prefix) !== 0) continue;
+            $suffix = substr($code, strlen($prefix));
             if ($suffix === '' || !ctype_digit($suffix)) continue;
-            $n = (int) $suffix;
-            if ($n > $max) $max = $n;
+            $max = max($max, (int) $suffix);
             $lengths[] = strlen($suffix);
         }
 
-        $next = $max + 1;
-        if (!empty($lengths) && count(array_unique($lengths)) === 1) {
-            $len = $lengths[0];
-            $num = str_pad((string) $next, $len, '0', STR_PAD_LEFT);
-        } else {
-            $num = (string) $next;
+        $stored = trim((string) $category->kode_terakhir);
+        if ($stored !== '' && ctype_digit($stored)) {
+            $max = max($max, (int) $stored);
+            return ['prefix' => $prefix, 'max' => $max, 'width' => strlen($stored)];
         }
-        return $prefix . $num;
+
+        $history = $this->db->select('jenis_kerusakan')
+                            ->like('jenis_kerusakan', $prefix, 'both')
+                            ->get('tickets')->result();
+        $pattern = '/(?<![A-Za-z0-9])' . preg_quote($prefix, '/') . '([0-9]+)/';
+        foreach ($history as $ticket) {
+            if (!preg_match_all($pattern, (string) $ticket->jenis_kerusakan, $matches)) continue;
+            foreach ($matches[1] as $suffix) {
+                $max = max($max, (int) $suffix);
+                $lengths[] = strlen($suffix);
+            }
+        }
+
+        $width = !empty($lengths) && count(array_unique($lengths)) === 1 ? $lengths[0] : 0;
+        return ['prefix' => $prefix, 'max' => $max, 'width' => $width];
+    }
+
+    private function _format_kode_suffix($number, $width) {
+        $number = (string) $number;
+        return $width > strlen($number) ? str_pad($number, $width, '0', STR_PAD_LEFT) : $number;
+    }
+
+    public function hapus_barang_pengajuan($ticket_id) {
+        $items = $this->db->where('pengajuan_ticket_id', (int) $ticket_id)
+                          ->where('status', 'Nonaktif')
+                          ->get($this->table)
+                          ->result_array();
+        $files = [];
+
+        foreach ($items as $item) {
+            $other_ticket_id = $this->_ticket_pengajuan_lain($item, $ticket_id);
+            if ($other_ticket_id) {
+                if (!$this->db->where('id', $item['id'])->update($this->table, [
+                    'pengajuan_ticket_id' => $other_ticket_id
+                ])) return FALSE;
+                continue;
+            }
+
+            if (!$this->db->where('id', $item['id'])
+                          ->where('pengajuan_ticket_id', (int) $ticket_id)
+                          ->where('status', 'Nonaktif')
+                          ->delete($this->table)) return FALSE;
+            if (!empty($item['gambar']) && basename($item['gambar']) === $item['gambar']) {
+                $files[] = FCPATH . 'uploads/persediaan/' . $item['gambar'];
+            }
+        }
+        return $files;
+    }
+
+    public function preserve_ticket_kode_sequence($ticket_id) {
+        $ticket = $this->db->select('jenis_kerusakan')
+                           ->where('id', (int) $ticket_id)
+                           ->get('tickets')
+                           ->row();
+        if (!$ticket) return TRUE;
+        if (strpos($ticket->jenis_kerusakan, '[PENGAJUAN BARANG PERSEDIAAN]') === FALSE
+            && strpos($ticket->jenis_kerusakan, '[pengajuan_items_json:') === FALSE) return TRUE;
+
+        $categories = $this->db->select('id, kode, kode_terakhir')
+                               ->get('master_kategori_persediaan')
+                               ->result();
+        foreach ($categories as $category) {
+            $prefix = trim($category->kode) . '-';
+            $pattern = '/' . preg_quote($prefix, '/') . '([0-9]+)/';
+            if (!preg_match_all($pattern, (string) $ticket->jenis_kerusakan, $matches)) continue;
+
+            $locked = $this->db->query(
+                'SELECT kode_terakhir FROM master_kategori_persediaan WHERE id = ? FOR UPDATE',
+                [(int) $category->id]
+            )->row();
+            if (!$locked) return FALSE;
+            $suffixes = $matches[1];
+            $max = max(array_map('intval', $suffixes));
+            $stored = trim((string) $locked->kode_terakhir);
+            if ($stored !== '' && ctype_digit($stored) && (int) $stored >= $max) continue;
+
+            $widths = array_map('strlen', $suffixes);
+            $width = $stored !== '' && ctype_digit($stored)
+                ? max(strlen($stored), max($widths))
+                : (count(array_unique($widths)) === 1 ? $widths[0] : strlen((string) $max));
+            $last = $this->_format_kode_suffix($max, $width);
+            if (!$this->db->where('id', (int) $category->id)
+                          ->update('master_kategori_persediaan', ['kode_terakhir' => $last])) return FALSE;
+        }
+        return TRUE;
+    }
+
+    private function _ticket_pengajuan_lain($item, $ticket_id) {
+        $code = (string) $item['kode_barang'];
+        $rows = $this->db->select('id, jenis_kerusakan')
+                         ->where('id !=', (int) $ticket_id)
+                         ->where('status !=', 'Dibatalkan')
+                         ->group_start()
+                             ->like('jenis_kerusakan', '"barang_id":' . (int) $item['id'], 'both')
+                             ->or_like('jenis_kerusakan', '[' . $code . ']', 'both')
+                         ->group_end()
+                         ->get('tickets')
+                         ->result_array();
+        foreach ($rows as $ticket) {
+            if (preg_match('/\[pengajuan_items_json:\s*(.+?)\s*\](?:\r?\n|$)/s', $ticket['jenis_kerusakan'], $match)) {
+                $items = json_decode($match[1], TRUE);
+                if (is_array($items)) {
+                    foreach ($items as $entry) {
+                        if ((int) ($entry['barang_id'] ?? 0) === (int) $item['id']) return (int) $ticket['id'];
+                    }
+                }
+            }
+            if (preg_match('/(?<![A-Za-z0-9])\[' . preg_quote($code, '/') . '\](?![A-Za-z0-9])/', $ticket['jenis_kerusakan'])) {
+                return (int) $ticket['id'];
+            }
+        }
+        return 0;
     }
 
     /* =========================================================
@@ -437,7 +597,9 @@ class Barang_persediaan_model extends CI_Model {
             $is_pengajuan = true;
         }
 
-        if (!$is_pengajuan) return ['status' => false, 'count' => 0];
+        if (!$is_pengajuan || ($ticket['status'] ?? '') !== 'Selesai') {
+            return ['status' => false, 'count' => 0];
+        }
 
         $jk = (string) ($ticket['jenis_kerusakan'] ?? '');
         $items = [];
@@ -453,9 +615,11 @@ class Barang_persediaan_model extends CI_Model {
         $all_kat = $this->db->get('master_kategori_persediaan')->result_array();
         $kat_map = [];
         $valid_kat_ids = [];
+        $kat_code_by_id = [];
         foreach ($all_kat as $k) {
             $kat_map[$k['kode']] = (int) $k['id'];
             $valid_kat_ids[(int) $k['id']] = true;
+            $kat_code_by_id[(int) $k['id']] = $k['kode'];
         }
         $default_kat_id = $kat_map['ATK-10'] ?? ($all_kat[0]['id'] ?? 1);
 
@@ -514,6 +678,10 @@ class Barang_persediaan_model extends CI_Model {
         if (empty($items)) return ['status' => false, 'count' => 0];
 
         $this->db->trans_begin();
+        if (!$this->preserve_ticket_kode_sequence($ticket_id)) {
+            $this->db->trans_rollback();
+            return ['status' => false, 'count' => 0];
+        }
         $added_count = 0;
         $bulan_ini   = (int) date('n');
         $tahun_ini   = (int) date('Y');
@@ -604,6 +772,9 @@ class Barang_persediaan_model extends CI_Model {
                     $upd_existing['created_at'] = $now;
                     $upd_existing['updated_at'] = $now;
                 }
+                if (!empty($existing->pengajuan_ticket_id)) {
+                    $upd_existing['pengajuan_ticket_id'] = NULL;
+                }
                 if (empty($existing->gambar) && !empty($it['gambar'])) {
                     $upd_existing['gambar'] = $it['gambar'];
                 }
@@ -612,17 +783,22 @@ class Barang_persediaan_model extends CI_Model {
                 }
                 $added_count++;
             } else {
-                $kode = $this->next_kode($target_kat_id);
-                if (!$kode) {
-                    $kode = 'ATK-' . strtoupper(substr(uniqid(), -6));
-                }
+                $prefix = trim((string) ($kat_code_by_id[$target_kat_id] ?? '')) . '-';
+                $requested_code = trim((string) ($it['kode'] ?? ''));
+                $requested_suffix = strpos($requested_code, $prefix) === 0
+                    ? substr($requested_code, strlen($prefix)) : '';
+                $kode = $requested_suffix !== '' && ctype_digit($requested_suffix)
+                    && !$this->is_kode_used($requested_code)
+                    ? $requested_code
+                    : $this->reserve_next_kode($target_kat_id);
                 $tries = 0;
-                while ($this->is_kode_used($kode) && $tries < 20) {
-                    $pos = strrpos($kode, '-');
-                    $suf = ($pos === FALSE) ? '' : substr($kode, $pos + 1);
-                    if ($suf === '' || !ctype_digit($suf)) break;
-                    $kode = substr($kode, 0, $pos + 1) . str_pad((string) ((int) $suf + 1), strlen($suf), '0', STR_PAD_LEFT);
+                while ($kode && $this->is_kode_used($kode) && $tries < 20) {
+                    $kode = $this->reserve_next_kode($target_kat_id);
                     $tries++;
+                }
+                if (!$kode || $this->is_kode_used($kode)) {
+                    $this->db->trans_rollback();
+                    return ['status' => false, 'count' => 0];
                 }
 
                 $this->db->insert($this->table, [

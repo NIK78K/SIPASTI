@@ -1281,10 +1281,13 @@ public function force_cancel_menunggu($ticket_id)
     $alasan = trim($this->input->post('alasan') ?: 'Dibatalkan oleh operator karena ada permintaan yang lebih prioritas.');
     $jk     = $ticket['jenis_kerusakan'] ?? '';
 
-    $this->db->where('id', $ticket_id)->update('tickets', [
+    if (!$this->Ticket_model->update($ticket_id, [
         'status'          => 'Dibatalkan',
         'layanan_catatan' => $alasan,
-    ]);
+    ])) {
+        echo json_encode(['status' => 'error', 'message' => 'Gagal membatalkan tiket']);
+        return;
+    }
 
     // Sync ke peminjaman_ruang_rapat
     if (preg_match('/\[ref:peminjaman_id=(\d+)\]/', $jk, $m)) {

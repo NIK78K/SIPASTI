@@ -732,15 +732,12 @@ public function pengajuan_persediaan()
             if ($existing) {
                 $kode = $existing->kode_barang;
                 $barang_id = $existing->id;
-                if (empty($existing->gambar) && !empty($uploaded_gambar[$i])) {
-                    $this->db->where('id', $existing->id)->update('master_barang_persediaan', ['gambar' => $uploaded_gambar[$i]]);
-                }
             } else {
-                $kode = $this->Barang_persediaan_model->next_kode($kid);
+                $kode = $this->Barang_persediaan_model->reserve_next_kode($kid);
                 if (!$kode) {
-                    $kat_row = $this->db->where('id', $kid)->get('master_kategori_persediaan')->row();
-                    $prefix = $kat_row ? trim($kat_row->kode) . '-' : 'BRG-';
-                    $kode = $prefix . '001';
+                    $this->session->set_flashdata('error', 'Gagal membuat kode barang otomatis.');
+                    redirect($back);
+                    exit;
                 }
                 $tries = 0;
                 while ($this->Barang_persediaan_model->is_kode_used($kode) && $tries < 20) {
@@ -751,18 +748,7 @@ public function pengajuan_persediaan()
                     $tries++;
                 }
 
-                // Simpan ke master dengan status Nonaktif agar kode terkunci (lompat jika ditolak)
-                $this->db->insert('master_barang_persediaan', [
-                    'kategori_id'  => $kid,
-                    'kode_barang'  => $kode,
-                    'nama_barang'  => $clean_name,
-                    'satuan'       => $satuan,
-                    'gambar'       => $uploaded_gambar[$i] ?? null,
-                    'stok_minimum' => 0,
-                    'status'       => 'Nonaktif',
-                    'created_at'   => date('Y-m-d H:i:s'),
-                ]);
-                $barang_id = $this->db->insert_id();
+                $barang_id = NULL;
             }
 
             $items[] = [
@@ -1721,30 +1707,18 @@ public function update_pengajuan_persediaan($ticket_id)
 
             if ($ex_kode !== '') {
                 $kode = $ex_kode;
-                $barang_id = $ex_bid;
-                if ($barang_id) {
-                    $upd_data = [
-                        'nama_barang' => $clean_name,
-                        'kategori_id' => $kid,
-                        'satuan'      => $satuan,
-                    ];
-                    if (!empty($gambar_final)) $upd_data['gambar'] = $gambar_final;
-                    $this->db->where('id', $barang_id)->update('master_barang_persediaan', $upd_data);
-                }
+                $barang_id = $ex_bid ?: NULL;
             } else {
                 $existing = $this->db->where('LOWER(TRIM(nama_barang))', strtolower($clean_name))->get('master_barang_persediaan')->row();
                 if ($existing) {
                     $kode = $existing->kode_barang;
                     $barang_id = $existing->id;
-                    if (empty($existing->gambar) && !empty($gambar_final)) {
-                        $this->db->where('id', $existing->id)->update('master_barang_persediaan', ['gambar' => $gambar_final]);
-                    }
                 } else {
-                    $kode = $this->Barang_persediaan_model->next_kode($kid);
+                    $kode = $this->Barang_persediaan_model->reserve_next_kode($kid);
                     if (!$kode) {
-                        $kat_row = $this->db->where('id', $kid)->get('master_kategori_persediaan')->row();
-                        $prefix = $kat_row ? trim($kat_row->kode) . '-' : 'BRG-';
-                        $kode = $prefix . '001';
+                        $this->session->set_flashdata('error', 'Gagal membuat kode barang otomatis.');
+                        redirect($back);
+                        exit;
                     }
                     $tries = 0;
                     while ($this->Barang_persediaan_model->is_kode_used($kode) && $tries < 20) {
@@ -1755,17 +1729,7 @@ public function update_pengajuan_persediaan($ticket_id)
                         $tries++;
                     }
 
-                    $this->db->insert('master_barang_persediaan', [
-                        'kategori_id'  => $kid,
-                        'kode_barang'  => $kode,
-                        'nama_barang'  => $clean_name,
-                        'satuan'       => $satuan,
-                        'gambar'       => $gambar_final,
-                        'stok_minimum' => 0,
-                        'status'       => 'Nonaktif',
-                        'created_at'   => date('Y-m-d H:i:s'),
-                    ]);
-                    $barang_id = $this->db->insert_id();
+                    $barang_id = NULL;
                 }
             }
 
@@ -1973,8 +1937,12 @@ public function batalkan($ticket_id)
         exit;
     }
 
-    $this->db->where('id', $ticket_id)->where('user_id', $user_id)
-             ->update('tickets', ['status' => 'Dibatalkan']);
+    $this->load->model('Ticket_model');
+    if (!$this->Ticket_model->update($ticket_id, ['status' => 'Dibatalkan'])) {
+        $this->session->set_flashdata('error', 'Tiket gagal dibatalkan.');
+        redirect('user_ticket/history');
+        exit;
+    }
 
     // Persediaan: hapus items agar tak orphan (has_items jadi false).
     if ($this->db->table_exists('ticket_persediaan_items')

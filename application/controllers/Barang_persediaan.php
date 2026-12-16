@@ -99,7 +99,7 @@ class Barang_persediaan extends CI_Controller {
 
         $auto = ($kode_barang === '' || $kode_barang === '-' || $kode_barang === '...');
         if ($auto) {
-            $kode_barang = $this->Barang_persediaan_model->next_kode($kategori_id);
+            $kode_barang = $this->Barang_persediaan_model->reserve_next_kode($kategori_id);
             if ($kode_barang === NULL) {
                 echo json_encode(['status' => 'error', 'message' => 'Gagal membuat kode otomatis!']);
                 return;

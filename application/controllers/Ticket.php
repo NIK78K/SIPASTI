@@ -335,7 +335,10 @@ public function index()
 
     public function delete($id)
     {
-        $this->Ticket_model->delete($id);
+        $deleted = $this->Ticket_model->delete($id);
+        if (!$deleted) {
+            $this->session->set_flashdata('error', 'Tiket gagal dihapus.');
+        }
         redirect('ticket');
     }
 
@@ -780,6 +783,9 @@ $updated = $this->Ticket_model->update($id, $data);
         return;
     }
  
+    if (!$updated) {
+        $this->session->set_flashdata('error', 'Gagal menyimpan tiket.');
+    }
     redirect('ticket');
 }
  

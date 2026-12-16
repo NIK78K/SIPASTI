@@ -77,7 +77,33 @@ class Ticket_model extends CI_Model {
         $data['status'] = $map[$data['status']] ?? 'Menunggu';
     }
 
-    $this->db->where('id', $id)->update('tickets', $data);
+    $files = [];
+    $canceling = ($data['status'] ?? '') === 'Dibatalkan';
+    if ($canceling) {
+        $this->db->trans_begin();
+        $this->load->model('Barang_persediaan_model');
+        if (!$this->Barang_persediaan_model->preserve_ticket_kode_sequence($id)) {
+            $this->db->trans_rollback();
+            return false;
+        }
+        $files = $this->Barang_persediaan_model->hapus_barang_pengajuan($id);
+        if ($files === FALSE) {
+            $this->db->trans_rollback();
+            return false;
+        }
+    }
+
+    $updated = $this->db->where('id', $id)->update('tickets', $data);
+    if ($canceling) {
+        if (!$updated || !$this->db->trans_status()) {
+            $this->db->trans_rollback();
+            return false;
+        }
+        $this->db->trans_commit();
+        $this->_hapus_gambar_pengajuan($files);
+    } elseif (!$updated) {
+        return false;
+    }
     $ticket = array_merge($ticket, $data);
 
     $this->load->helper('email');
@@ -847,7 +873,35 @@ class Ticket_model extends CI_Model {
 
     public function delete($id)
     {
-        return $this->db->where('id', $id)->delete('tickets');
+        $this->db->trans_begin();
+        $this->load->model('Barang_persediaan_model');
+        if (!$this->Barang_persediaan_model->preserve_ticket_kode_sequence($id)) {
+            $this->db->trans_rollback();
+            return false;
+        }
+        $files = $this->Barang_persediaan_model->hapus_barang_pengajuan($id);
+        if ($files === FALSE) {
+            $this->db->trans_rollback();
+            return false;
+        }
+
+        $deleted = $this->db->where('id', $id)->delete('tickets');
+        if (!$deleted || !$this->db->trans_status()) {
+            $this->db->trans_rollback();
+            return false;
+        }
+        $this->db->trans_commit();
+        $this->_hapus_gambar_pengajuan($files);
+        return true;
+    }
+
+    private function _hapus_gambar_pengajuan($files)
+    {
+        foreach ($files as $file) {
+            if (is_file($file) && !unlink($file)) {
+                log_message('error', 'Gagal menghapus gambar barang pengajuan: ' . $file);
+            }
+        }
     }
 
     /* ===============================

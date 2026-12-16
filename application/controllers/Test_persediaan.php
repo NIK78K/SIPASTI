@@ -19,7 +19,8 @@ class Test_persediaan extends CI_Controller {
             'Kategori_persediaan_model',
             'Stok_awal_persediaan_model',
             'Transaksi_persediaan_model',
-            'User_ticket_model'
+            'User_ticket_model',
+            'Ticket_model'
         ]);
     }
 
@@ -160,33 +161,17 @@ class Test_persediaan extends CI_Controller {
             // ================================================================
             echo "  \033[33m--- Skenario 1: Pengajuan Barang Persediaan Baru ---\033[0m\n";
 
-            $kodeTest = $this->Barang_persediaan_model->next_kode($katId);
+            $kodeTest = $this->Barang_persediaan_model->reserve_next_kode($katId);
             $namaBarangTest = 'TEST BARANG UNIK ' . time() . ' ' . mt_rand(100, 999);
 
-            // Simulasikan pembuatan pengajuan seperti di User_ticket::pengajuan_persediaan
-            $this->db->insert('master_barang_persediaan', [
-                'kategori_id'  => $katId,
-                'kode_barang'  => $kodeTest,
-                'nama_barang'  => $namaBarangTest,
-                'satuan'       => 'Pcs',
-                'gambar'       => null,
-                'stok_minimum' => 0,
-                'status'       => 'Nonaktif',
-                'created_at'   => date('Y-m-d H:i:s'),
-            ]);
-            $insertedBarangId = $this->db->insert_id();
-
-            $this->assert($insertedBarangId > 0, "Barang pengajuan berhasil terdaftar sementara di master_barang_persediaan");
-
-            $cekMaster = $this->db->where('id', $insertedBarangId)->get('master_barang_persediaan')->row();
-            $this->assert($cekMaster->status === 'Nonaktif', "Status awal barang saat diajukan adalah 'Nonaktif' (belum tampil di katalog belanja user)");
-            $this->assert($cekMaster->kode_barang === $kodeTest, "Kode barang terkunci di master: {$kodeTest}");
+            $cekMaster = $this->db->where('kode_barang', $kodeTest)->get('master_barang_persediaan')->row();
+            $this->assert(!$cekMaster, "Barang baru belum masuk master saat tiket masih menunggu");
 
             // Buat tiket pengajuan
             $testKodeTiket = 'TEST-TKT-' . date('YmdHis');
             $itemsJson = [
                 [
-                    'barang_id'     => $insertedBarangId,
+                    'barang_id'     => null,
                     'kode'          => $kodeTest,
                     'nama'          => $namaBarangTest,
                     'kategori_id'   => $katId,
@@ -228,12 +213,18 @@ class Test_persediaan extends CI_Controller {
             $savedTicket = $this->db->where('id', $ticketPengajuanId)->get('tickets')->row_array();
             $this->assert(strpos($savedTicket['jenis_kerusakan'], "[{$kodeTest}]") !== false, "Ringkasan tiket menyimpan kode barang yang di-generate");
 
+            $resMenunggu = $this->Barang_persediaan_model->proses_pengajuan_persediaan_selesai($ticketPengajuanId);
+            $barangMenunggu = $this->db->where('kode_barang', $kodeTest)->get('master_barang_persediaan')->row();
+            $this->assert(!$resMenunggu['status'] && !$barangMenunggu, "Tiket yang belum selesai tidak boleh memasukkan barang ke master");
+
             // Skenario ACC / Disetujui: proses_pengajuan_persediaan_selesai
+            $this->db->where('id', $ticketPengajuanId)->update('tickets', ['status' => 'Selesai']);
             $resAcc = $this->Barang_persediaan_model->proses_pengajuan_persediaan_selesai($ticketPengajuanId);
             $this->assert($resAcc['status'] === true && $resAcc['count'] > 0, "proses_pengajuan_persediaan_selesai berhasil memproses tiket pengajuan");
 
-            $barangAktif = $this->db->where('id', $insertedBarangId)->get('master_barang_persediaan')->row();
-            $this->assert($barangAktif->status === 'Aktif', "Status barang di master berubah menjadi 'Aktif' setelah pengajuan disetujui");
+            $barangAktif = $this->db->where('kode_barang', $kodeTest)->get('master_barang_persediaan')->row();
+            $insertedBarangId = $barangAktif ? (int) $barangAktif->id : 0;
+            $this->assert($barangAktif && $barangAktif->status === 'Aktif', "Barang baru masuk master dengan status Aktif setelah pengajuan disetujui");
 
             $stokAwal = $this->db->where('barang_id', $insertedBarangId)
                                  ->where('bulan', (int) date('n'))
@@ -341,40 +332,120 @@ class Test_persediaan extends CI_Controller {
             // ================================================================
             // FITUR 4: SKENARIO PENGAJUAN DITOLAK / DIBATALKAN (NOMOR LOMPAT)
             // ================================================================
-            echo "\n  \033[33m--- Skenario 4: Pengajuan Dibatalkan & Nomor Melompat ---\033[0m\n";
+            echo "\n  \033[33m--- Skenario 4: Pengajuan Dibatalkan/Dihapus ---\033[0m\n";
 
-            $kodeBatal = $this->Barang_persediaan_model->next_kode($katId);
-            $this->db->insert('master_barang_persediaan', [
-                'kategori_id'  => $katId,
-                'kode_barang'  => $kodeBatal,
-                'nama_barang'  => 'BARANG YANG AKAN DIBATALKAN ' . time(),
-                'satuan'       => 'Pcs',
-                'gambar'       => null,
-                'stok_minimum' => 0,
-                'status'       => 'Nonaktif',
-                'created_at'   => date('Y-m-d H:i:s'),
-            ]);
-            $batalBarangId = $this->db->insert_id();
-
-            // Tiket dibatalkan
+            $kodeBatal = $this->Barang_persediaan_model->reserve_next_kode($katId);
+            $namaBatal = 'BARANG YANG AKAN DIBATALKAN ' . time();
             $this->db->insert('tickets', [
                 'user_id'         => $userId,
                 'pelapor'         => $userName,
                 'kode_tiket'      => 'TEST-BATAL-' . date('YmdHis'),
                 'kategori_id'     => $katPermintaanId,
                 'sub_kategori_id' => $subPengajuan->id,
-                'jenis_kerusakan' => "[PENGAJUAN BARANG PERSEDIAAN]\n- [{$kodeBatal}] BARANG YANG AKAN DIBATALKAN",
+                'jenis_kerusakan' => '[PENGAJUAN BARANG PERSEDIAAN]',
                 'kebutuhan'       => 'Kebutuhan dibatalkan',
-                'status'          => 'Dibatalkan',
+                'status'          => 'Menunggu',
                 'created_at'      => date('Y-m-d H:i:s'),
             ]);
+            $ticketBatalId = $this->db->insert_id();
+            $itemsBatal = [[
+                'barang_id' => null,
+                'kode' => $kodeBatal,
+                'kategori_id' => $katId,
+                'nama' => $namaBatal,
+            ]];
+            $this->db->where('id', $ticketBatalId)->update('tickets', [
+                'jenis_kerusakan' => '[PENGAJUAN BARANG PERSEDIAAN]' .
+                    "\n[pengajuan_items_json:" . json_encode($itemsBatal) . ']'
+            ]);
 
-            $cekBatal = $this->db->where('id', $batalBarangId)->get('master_barang_persediaan')->row();
-            $this->assert($cekBatal->status === 'Nonaktif', "Barang dari pengajuan yang dibatalkan tetap berstatus 'Nonaktif'");
+            $batalMaster = $this->db->where('kode_barang', $kodeBatal)->get('master_barang_persediaan')->row();
+            $this->assert(!$batalMaster, "Barang pengajuan yang menunggu tidak dibuat di master");
+            $dibatalkan = $this->Ticket_model->update($ticketBatalId, ['status' => 'Dibatalkan']);
+            $cekBatal = $this->db->where('kode_barang', $kodeBatal)->get('master_barang_persediaan')->row();
+            $this->assert($dibatalkan && !$cekBatal, "Pembatalan tiket tidak meninggalkan barang di master");
 
-            // Kode berikutnya tidak boleh sama dengan kode yang sudah dibatalkan (nomor urut lompat)
             $kodeBerikutnya = $this->Barang_persediaan_model->next_kode($katId);
-            $this->assert($kodeBerikutnya !== $kodeBatal, "Kode pengajuan berikutnya ({$kodeBerikutnya}) tidak memakai ulang kode yang dibatalkan ({$kodeBatal})");
+            $this->assert($kodeBerikutnya !== $kodeBatal, "Kode setelah pembatalan tidak memakai ulang kode {$kodeBatal}");
+
+            $kodeHapus = $this->Barang_persediaan_model->reserve_next_kode($katId);
+            $this->db->insert('tickets', [
+                'user_id'         => $userId,
+                'pelapor'         => $userName,
+                'kode_tiket'      => 'TEST-HAPUS-' . date('YmdHis'),
+                'kategori_id'     => $katPermintaanId,
+                'sub_kategori_id' => $subPengajuan->id,
+                'jenis_kerusakan' => '[PENGAJUAN BARANG PERSEDIAAN]',
+                'status'          => 'Menunggu',
+                'created_at'      => date('Y-m-d H:i:s'),
+            ]);
+            $ticketHapusId = $this->db->insert_id();
+            $ticketHapusItems = [[
+                'barang_id' => null,
+                'kode' => $kodeHapus,
+                'kategori_id' => $katId,
+                'nama' => 'Barang test',
+            ]];
+            $this->db->where('id', $ticketHapusId)->update('tickets', [
+                'jenis_kerusakan' => '[PENGAJUAN BARANG PERSEDIAAN]' .
+                    "\n[pengajuan_items_json:" . json_encode($ticketHapusItems) . ']'
+            ]);
+            $ticketTerhapus = $this->Ticket_model->delete($ticketHapusId);
+            $barangTerhapus = $this->db->where('kode_barang', $kodeHapus)->get('master_barang_persediaan')->row();
+            $this->assert($ticketTerhapus && !$barangTerhapus, "Tiket yang dihapus tidak meninggalkan barang di master");
+
+            $existingCode = $this->Barang_persediaan_model->reserve_next_kode($katId);
+            $this->db->insert('master_barang_persediaan', [
+                'kategori_id' => $katId,
+                'kode_barang' => $existingCode,
+                'nama_barang' => 'BARANG MASTER YANG DIGUNAKAN ULANG ' . time(),
+                'satuan' => 'Pcs',
+                'gambar' => null,
+                'stok_minimum' => 0,
+                'status' => 'Nonaktif',
+                'created_at' => date('Y-m-d H:i:s'),
+            ]);
+            $existingBarangId = $this->db->insert_id();
+            $this->db->insert('tickets', [
+                'user_id' => $userId,
+                'pelapor' => $userName,
+                'kode_tiket' => 'TEST-REUSE-' . date('YmdHis'),
+                'kategori_id' => $katPermintaanId,
+                'sub_kategori_id' => $subPengajuan->id,
+                'jenis_kerusakan' => '[PENGAJUAN BARANG PERSEDIAAN]',
+                'status' => 'Menunggu',
+                'created_at' => date('Y-m-d H:i:s'),
+            ]);
+            $ticketReuseId = $this->db->insert_id();
+            $reuseItems = [[
+                'barang_id' => $existingBarangId,
+                'kode' => $existingCode,
+                'kategori_id' => $katId,
+                'nama' => 'Barang master yang digunakan ulang',
+            ]];
+            $this->db->where('id', $ticketReuseId)->update('tickets', [
+                'jenis_kerusakan' => '[PENGAJUAN BARANG PERSEDIAAN]' .
+                    "\n[pengajuan_items_json:" . json_encode($reuseItems) . ']'
+            ]);
+            $this->Ticket_model->update($ticketReuseId, ['status' => 'Dibatalkan']);
+            $reusedBarang = $this->db->where('id', $existingBarangId)->get('master_barang_persediaan')->row();
+            $this->assert((bool) $reusedBarang, "Membatalkan tiket tidak menghapus barang master yang hanya digunakan ulang");
+
+            $legacyCode = $this->Barang_persediaan_model->next_kode($katId);
+            $this->db->insert('tickets', [
+                'user_id' => $userId,
+                'pelapor' => $userName,
+                'kode_tiket' => 'TEST-LEGACY-' . date('YmdHis'),
+                'kategori_id' => $katPermintaanId,
+                'sub_kategori_id' => $subPengajuan->id,
+                'jenis_kerusakan' => "[PENGAJUAN BARANG PERSEDIAAN]\n- [{$legacyCode}] Barang lama",
+                'status' => 'Menunggu',
+                'created_at' => date('Y-m-d H:i:s'),
+            ]);
+            $legacyTicketId = $this->db->insert_id();
+            $legacyDeleted = $this->Ticket_model->delete($legacyTicketId);
+            $legacyNext = $this->Barang_persediaan_model->next_kode($katId);
+            $this->assert($legacyDeleted && $legacyNext !== $legacyCode, "Menghapus tiket lama tetap menyimpan urutan kode agar tidak dipakai ulang");
 
             // ================================================================
             // FITUR 5: MUTASI PENGELUARAN BARANG & PERHITUNGAN SISA STOK
