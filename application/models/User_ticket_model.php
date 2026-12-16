@@ -860,8 +860,40 @@ public function get_history_limit($user_id, $limit, $offset)
         if (!empty($ticket_update)) {
             $this->db->where('id', $ticket_id)->where('user_id', $user_id)->update('tickets', $ticket_update);
         }
-        $this->session->set_flashdata('success', 'Terima kasih atas rating layanan dan ulasan barang Anda! ⭐');
+        $this->session->set_flashdata('success', 'Terima kasih atas penilaian Anda! ⭐');
         return true;
+    }
+
+    public function get_pending_barang_rating($barang_id, $user_id, $ticket_id = null)
+    {
+        $barang_id = (int) $barang_id;
+        $user_id = (int) $user_id;
+        if ($barang_id <= 0 || $user_id <= 0
+            || !$this->db->table_exists('ticket_persediaan_items')
+            || !$this->db->field_exists('rating', 'ticket_persediaan_items')) {
+            return null;
+        }
+
+        $this->db
+            ->select('i.ticket_id, i.barang_id, t.kode_tiket')
+            ->from('ticket_persediaan_items i')
+            ->join('tickets t', 't.id = i.ticket_id')
+            ->where('i.barang_id', $barang_id)
+            ->where('t.user_id', $user_id)
+            ->where('t.status', 'Selesai')
+            ->where('i.rating IS NULL', null, false)
+            ->where('t.selesai_at > DATE_SUB(NOW(), INTERVAL 24 HOUR)', null, false);
+
+        if ((int) $ticket_id > 0) {
+            $this->db->where('i.ticket_id', (int) $ticket_id);
+        }
+
+        return $this->db
+            ->order_by('t.selesai_at', 'DESC')
+            ->order_by('i.id', 'DESC')
+            ->limit(1)
+            ->get()
+            ->row_array();
     }
 
     /* =========================

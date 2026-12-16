@@ -297,7 +297,7 @@ $infoItems[] = [
                     <div class="rounded-2xl border border-slate-200 bg-white px-6 py-10 text-center space-y-2">
                         <p class="text-base font-semibold text-slate-800">Belum ada ulasan untuk barang ini</p>
                         <p class="text-sm text-slate-500 max-w-md mx-auto leading-relaxed">
-                            Pengguna yang telah menerima barang ini dapat memberi penilaian di riwayat tiket setelah status tiket selesai.
+                            Pengguna yang telah menerima barang ini dapat memberi penilaian di detail barang dalam 24 jam setelah tiket selesai.
                         </p>
                     </div>
                 <?php else: ?>
@@ -438,6 +438,93 @@ $infoItems[] = [
     </div><!-- end #detailContent -->
 
 </div>
+
+<?php if (!empty($pending_rating_barang)): ?>
+<?php
+$pendingBarangId = (int) $pending_rating_barang['barang_id'];
+$pendingTicketId = (int) $pending_rating_barang['ticket_id'];
+?>
+<div id="ratingPersediaanModal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-slate-950/50 px-4 py-6">
+    <div class="w-full max-w-md rounded-2xl border border-orange-200 bg-white p-6 shadow-2xl">
+        <div class="mb-5">
+            <p class="text-xs font-bold uppercase tracking-wider text-orange-600">Permintaan selesai</p>
+            <h2 class="mt-1 text-xl font-bold text-slate-900">Bagaimana barang ini?</h2>
+            <p class="mt-1 text-sm text-slate-500">
+                <?= htmlspecialchars($namaBarang) ?>
+                <?php if (!empty($pending_rating_barang['kode_tiket'])): ?>
+                    · Tiket <?= htmlspecialchars($pending_rating_barang['kode_tiket']) ?>
+                <?php endif; ?>
+            </p>
+        </div>
+        <form id="ratingPersediaanForm" method="post" action="<?= base_url('user_ticket/rating_barang/' . $pendingTicketId) ?>">
+            <input type="hidden" name="return_barang_id" value="<?= $pendingBarangId ?>">
+            <input type="hidden" name="rating[<?= $pendingBarangId ?>]" id="ratingPersediaanValue">
+            <div class="mb-4">
+                <p class="mb-2 text-sm font-semibold text-slate-700">Rating barang</p>
+                <div class="flex gap-2 text-3xl" role="group" aria-label="Pilih rating barang">
+                    <?php for ($star = 1; $star <= 5; $star++): ?>
+                    <button type="button" class="rating-persediaan-star text-slate-300 transition hover:text-amber-400"
+                            data-rating="<?= $star ?>" aria-label="<?= $star ?> dari 5 bintang" aria-pressed="false">★</button>
+                    <?php endfor; ?>
+                </div>
+            </div>
+            <label for="ulasanPersediaan" class="mb-2 block text-sm font-semibold text-slate-700">Ulasan barang (opsional)</label>
+            <textarea id="ulasanPersediaan" name="ulasan_barang[<?= $pendingBarangId ?>]" rows="3"
+                      class="mb-5 w-full resize-none rounded-xl border border-slate-300 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400/30"
+                      placeholder="Bagikan pengalaman Anda tentang barang ini"></textarea>
+            <p class="mb-5 text-xs text-slate-500">Beri rating dalam 24 jam setelah tiket selesai. Setelah itu, sistem memberi rating otomatis.</p>
+            <div class="flex justify-end gap-3">
+                <button type="button" id="closeRatingPersediaan"
+                        class="rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50">
+                    Nanti
+                </button>
+                <button type="submit"
+                        class="rounded-xl bg-gradient-to-r from-orange-400 to-orange-500 px-5 py-2 text-sm font-semibold text-white shadow hover:brightness-110">
+                    Kirim Rating
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+<script>
+(function () {
+    var modal = document.getElementById('ratingPersediaanModal');
+    var form = document.getElementById('ratingPersediaanForm');
+    var value = document.getElementById('ratingPersediaanValue');
+    var stars = modal.querySelectorAll('.rating-persediaan-star');
+    var close = document.getElementById('closeRatingPersediaan');
+
+    function setRating(rating) {
+        value.value = rating;
+        stars.forEach(function (star) {
+            var selected = Number(star.getAttribute('data-rating')) <= rating;
+            star.classList.toggle('text-amber-400', selected);
+            star.classList.toggle('text-slate-300', !selected);
+            star.setAttribute('aria-pressed', Number(star.getAttribute('data-rating')) === rating ? 'true' : 'false');
+        });
+    }
+
+    stars.forEach(function (star) {
+        star.addEventListener('click', function () {
+            setRating(Number(star.getAttribute('data-rating')));
+        });
+    });
+    close.addEventListener('click', function () {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+    });
+    form.addEventListener('submit', function (event) {
+        if (!value.value) {
+            event.preventDefault();
+            alert('Pilih rating terlebih dahulu.');
+        }
+    });
+
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+})();
+</script>
+<?php endif; ?>
 
 <!-- ================= FLOATING CART ================= -->
 <div class="fixed bottom-6 right-6 z-40">

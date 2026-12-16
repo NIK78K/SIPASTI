@@ -861,12 +861,17 @@ public function history()
         $rating_layanan = $this->input->post('rating_layanan');
         $ulasan_barang  = $this->input->post('ulasan_barang');
         $ulasan_barang  = is_array($ulasan_barang) ? $ulasan_barang : [];
+        $return_barang_id = (int) $this->input->post('return_barang_id', true);
 
         if (empty($ratings) && ($rating_layanan === null || $rating_layanan === '')) {
-            redirect('user_ticket/history');
+            if ($return_barang_id > 0) {
+                redirect('user_ticket/detail_barang/' . $return_barang_id . '?rating_ticket_id=' . (int) $ticket_id);
+            } else {
+                redirect('user_ticket/history');
+            }
             exit;
         }
-        $this->User_ticket_model->save_rating_barang(
+        $saved = $this->User_ticket_model->save_rating_barang(
             $ticket_id,
             $this->session->userdata('user_id'),
             $ratings,
@@ -874,7 +879,15 @@ public function history()
             $rating_layanan,
             $ulasan_barang
         );
-        redirect('user_ticket/history');
+        if ($return_barang_id > 0 && isset($ratings[$return_barang_id])) {
+            $url = 'user_ticket/detail_barang/' . $return_barang_id;
+            if (!$saved) {
+                $url .= '?rating_ticket_id=' . (int) $ticket_id;
+            }
+            redirect($url);
+        } else {
+            redirect('user_ticket/history');
+        }
         exit;
     }
 
@@ -892,6 +905,13 @@ public function history()
             redirect('user_ticket/permintaan_persediaan');
             exit;
         }
+
+        $rating_ticket_id = (int) $this->input->get('rating_ticket_id', true);
+        $pending_rating_barang = $this->User_ticket_model->get_pending_barang_rating(
+            $barang_id,
+            (int) $this->session->userdata('user_id'),
+            $rating_ticket_id ?: null
+        );
 
         $bulan = (int) date('n');
         $tahun = (int) date('Y');
@@ -991,6 +1011,7 @@ public function history()
             'ulasan_count'       => $ulasan_data['ulasan_count'],
             'star_counts'        => $ulasan_data['star_counts'],
             'ulasan_list'        => $ulasan_data['ulasan_list'],
+            'pending_rating_barang' => $pending_rating_barang,
         ];
 
         $this->load->view('layout/header_user');

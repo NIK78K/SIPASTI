@@ -280,7 +280,7 @@
                     <!-- Trigger Button -->
                     <button type="button" class="dropdown-trigger mt-1 w-full h-12 rounded-xl px-4 border-2 border-gray-200 bg-white hover:border-gray-300 focus:border-blue-800 focus:ring-4 focus:ring-blue-100 text-sm font-medium transition-all flex items-center justify-between text-left">
                         <span class="dropdown-label truncate <?= empty($unit_kerja_default) ? 'text-gray-400 font-medium' : 'text-gray-800 font-semibold' ?>">
-                            <?= htmlspecialchars(!empty($unit_kerja_default) ? $unit_kerja_default : '-- Pilih tim kerja --') ?>
+                            <?= htmlspecialchars(!empty($unit_kerja_default) ? $unit_kerja_default : '-- Pilih Tim Kerja --') ?>
                         </span>
                         <svg class="dropdown-chevron w-4 h-4 text-gray-500 transition-transform duration-200 flex-shrink-0 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
@@ -306,8 +306,8 @@
                         <div class="dropdown-options max-h-52 overflow-y-auto space-y-0.5 pr-1 text-sm">
                             <div class="dropdown-opt px-3 py-2 rounded-xl text-gray-700 font-medium hover:bg-blue-50 hover:text-blue-900 cursor-pointer transition-colors flex items-center justify-between <?= empty($unit_kerja_default) ? 'bg-blue-50 text-blue-900 font-semibold is-selected' : '' ?>"
                                  data-value=""
-                                 data-label="-- Pilih tim kerja --">
-                                <span class="truncate">-- Pilih tim kerja --</span>
+                                 data-label="-- Pilih Tim Kerja --">
+                                <span class="truncate">-- Pilih Tim Kerja --</span>
                                 <svg class="opt-check <?= empty($unit_kerja_default) ? '' : 'hidden' ?> w-4 h-4 text-blue-900 flex-shrink-0 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
                                 </svg>

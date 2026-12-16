@@ -140,6 +140,27 @@ if (!function_exists('persediaan_nama_list')) {
     }
 }
 
+if (!function_exists('persediaan_item_detail_list')) {
+    function persediaan_item_detail_list($t) {
+        $items = $t['persediaan_items'] ?? [];
+        if (!is_array($items)) return [];
+
+        $out = [];
+        foreach ($items as $item) {
+            $barang_id = (int) ($item['barang_id'] ?? 0);
+            if ($barang_id <= 0) continue;
+
+            $nama = trim((string) ($item['nama_barang_snapshot'] ?? $item['nama_barang'] ?? '-'));
+            $jumlah = (int) ($item['jumlah'] ?? 0);
+            $out[] = [
+                'id'    => $barang_id,
+                'label' => $nama . ($jumlah > 0 ? ' x ' . $jumlah : ''),
+            ];
+        }
+        return $out;
+    }
+}
+
 // Helper: daftar ACC teknisi untuk tiket persediaan.
 // Tiap entri: ['nama','diminta','acc']. Kembalikan [] bila non-persediaan,
 // tak ada data, kolom belum ada, atau semua jumlah_disetujui masih NULL.
@@ -395,7 +416,12 @@ foreach (($tickets ?? []) as $t) {
             <td class="px-3 py-3 text-slate-700 text-[11px]">
                 <?php $is_persediaan_row = isPersediaan($t); ?>
                 <?php $nama_list_row = $is_persediaan_row ? persediaan_nama_list($t) : []; ?>
-                <?php if ($is_persediaan_row && !empty($nama_list_row)): ?>
+                <?php $detail_items_row = $is_persediaan_row ? persediaan_item_detail_list($t) : []; ?>
+                <?php if ($is_persediaan_row && !empty($detail_items_row)): ?>
+                <span title="<?= htmlspecialchars(implode(', ', $nama_list_row)) ?>">
+                    <?php foreach (array_slice($detail_items_row, 0, 3) as $index => $item_link): ?><?php if ($index > 0): ?>, <?php endif; ?><a class="text-blue-800 hover:underline" href="<?= base_url('user_ticket/detail_barang/' . $item_link['id'] . '?rating_ticket_id=' . (int) $t['id']) ?>"><?= htmlspecialchars($item_link['label']) ?></a><?php endforeach; ?><?php if (count($nama_list_row) > 3): ?> +<?= count($nama_list_row) - 3 ?> lainnya<?php endif; ?>
+                </span>
+                <?php elseif ($is_persediaan_row && !empty($nama_list_row)): ?>
                 <span title="<?= htmlspecialchars(implode(', ', $nama_list_row)) ?>">
                     <?= htmlspecialchars($nama_list_row[0]) ?><?php if (count($nama_list_row) > 1): ?>, <?= htmlspecialchars($nama_list_row[1]) ?><?php endif; ?><?php if (count($nama_list_row) > 2): ?>, <?= htmlspecialchars($nama_list_row[2]) ?><?php endif; ?><?php if (count($nama_list_row) > 3): ?> +<?= count($nama_list_row) - 3 ?> lainnya<?php endif; ?>
                 </span>
@@ -499,12 +525,9 @@ foreach (($tickets ?? []) as $t) {
                 <?php if ($status === 'Selesai'): ?>
                     <?php $is_persediaan_rate = isPersediaan($t); ?>
                     <?php if ($is_persediaan_rate): ?>
-                        <?php $need_item_rate = false; foreach (($t['persediaan_items'] ?? []) as $ri) { if (empty($ri['rating'])) { $need_item_rate = true; break; } } ?>
                         <?php $need_service_rate = empty($t['rating']); ?>
-                        <?php $rate_items = []; foreach ((array) ($t['persediaan_items'] ?? []) as $x) { $rate_items[] = ['barang_id' => (int) ($x['barang_id'] ?? 0), 'nama' => (string) ($x['nama_barang_snapshot'] ?? $x['nama_barang'] ?? '-'), 'rating' => isset($x['rating']) && $x['rating'] !== null && $x['rating'] !== '' ? (int) $x['rating'] : 0, 'komentar_item' => (string) ($x['komentar_item'] ?? '')]; } ?>
-                        <?php $rate_items_json = htmlspecialchars(json_encode(array_values($rate_items)), ENT_QUOTES); ?>
-                        <?php if ($need_item_rate || $need_service_rate): ?>
-                            <button onclick="openRatingBarangModal(<?= (int) $t['id'] ?>, <?= $rate_items_json ?>, <?= (int) ($t['rating'] ?? 0) ?>)"
+                        <?php if ($need_service_rate): ?>
+                            <button onclick="openRatingLayananModal(<?= (int) $t['id'] ?>, <?= (int) ($t['rating'] ?? 0) ?>)"
                                     class="px-3 py-1 rounded-full bg-gradient-to-r from-orange-400 to-orange-500
                                            text-white text-[10px] font-semibold shadow hover:brightness-110 whitespace-nowrap">
                                 Beri Rating
@@ -697,7 +720,12 @@ foreach (($tickets ?? []) as $t) {
                 <span class="text-xs text-slate-500 w-24 flex-shrink-0">Perangkat:</span>
                 <?php $is_persediaan_mob = isPersediaan($t); ?>
                 <?php $nama_list_mob = $is_persediaan_mob ? persediaan_nama_list($t) : []; ?>
-                <?php if ($is_persediaan_mob && !empty($nama_list_mob)): ?>
+                <?php $detail_items_mob = $is_persediaan_mob ? persediaan_item_detail_list($t) : []; ?>
+                <?php if ($is_persediaan_mob && !empty($detail_items_mob)): ?>
+                <span class="text-xs text-slate-700" title="<?= htmlspecialchars(implode(', ', $nama_list_mob)) ?>">
+                    <?php foreach (array_slice($detail_items_mob, 0, 3) as $index => $item_link): ?><?php if ($index > 0): ?>, <?php endif; ?><a class="text-blue-800 hover:underline" href="<?= base_url('user_ticket/detail_barang/' . $item_link['id'] . '?rating_ticket_id=' . (int) $t['id']) ?>"><?= htmlspecialchars($item_link['label']) ?></a><?php endforeach; ?><?php if (count($nama_list_mob) > 3): ?> +<?= count($nama_list_mob) - 3 ?> lainnya<?php endif; ?>
+                </span>
+                <?php elseif ($is_persediaan_mob && !empty($nama_list_mob)): ?>
                 <span class="text-xs text-slate-700" title="<?= htmlspecialchars(implode(', ', $nama_list_mob)) ?>">
                     <?= htmlspecialchars($nama_list_mob[0]) ?><?php if (count($nama_list_mob) > 1): ?>, <?= htmlspecialchars($nama_list_mob[1]) ?><?php endif; ?><?php if (count($nama_list_mob) > 2): ?>, <?= htmlspecialchars($nama_list_mob[2]) ?><?php endif; ?><?php if (count($nama_list_mob) > 3): ?> +<?= count($nama_list_mob) - 3 ?> lainnya<?php endif; ?>
                 </span>
@@ -779,12 +807,9 @@ foreach (($tickets ?? []) as $t) {
             <div class="pt-3 border-t border-slate-100">
                 <?php $is_persediaan_rate_mob = isPersediaan($t); ?>
                 <?php if ($is_persediaan_rate_mob): ?>
-                    <?php $need_item_rate_mob = false; foreach ((array) ($t['persediaan_items'] ?? []) as $ri) { if (empty($ri['rating'])) { $need_item_rate_mob = true; break; } } ?>
                     <?php $need_service_rate_mob = empty($t['rating']); ?>
-                    <?php $rate_items_mob = []; foreach ((array) ($t['persediaan_items'] ?? []) as $x) { $rate_items_mob[] = ['barang_id' => (int) ($x['barang_id'] ?? 0), 'nama' => (string) ($x['nama_barang_snapshot'] ?? $x['nama_barang'] ?? '-'), 'rating' => isset($x['rating']) && $x['rating'] !== null && $x['rating'] !== '' ? (int) $x['rating'] : 0, 'komentar_item' => (string) ($x['komentar_item'] ?? '')]; } ?>
-                    <?php $rate_items_mob_json = htmlspecialchars(json_encode(array_values($rate_items_mob)), ENT_QUOTES); ?>
-                    <?php if ($need_item_rate_mob || $need_service_rate_mob): ?>
-                    <button onclick="openRatingBarangModal(<?= (int) $t['id'] ?>, <?= $rate_items_mob_json ?>, <?= (int) ($t['rating'] ?? 0) ?>)"
+                    <?php if ($need_service_rate_mob): ?>
+                    <button onclick="openRatingLayananModal(<?= (int) $t['id'] ?>, <?= (int) ($t['rating'] ?? 0) ?>)"
                             class="w-full px-4 py-2 rounded-xl bg-gradient-to-r from-orange-400 to-orange-500
                                    text-white text-sm font-semibold shadow hover:brightness-110">
                         Beri Rating
@@ -995,8 +1020,8 @@ foreach (($tickets ?? []) as $t) {
 ============================================================ -->
 <div id="ratingBarangModal" class="fixed inset-0 bg-black/40 hidden items-center justify-center z-50 px-4">
     <div class="w-full max-w-md rounded-2xl bg-white border border-orange-200 p-6 shadow-[0_25px_60px_rgba(0,0,0,0.25)] max-h-[90vh] overflow-y-auto">
-        <h2 class="text-lg font-bold text-slate-800 mb-1">Beri Rating Layanan dan Barang</h2>
-        <p class="text-xs text-slate-500 mb-4">Nilai layanan dan tiap barang yang Anda terima (1-5 bintang).</p>
+        <h2 class="text-lg font-bold text-slate-800 mb-1">Beri Rating Layanan</h2>
+        <p class="text-xs text-slate-500 mb-4">Nilai layanan yang Anda terima (1-5 bintang).</p>
         <form method="post" id="ratingBarangForm">
             <div class="rounded-xl border border-orange-200 bg-orange-50 p-3 mb-4">
                 <p class="text-sm font-semibold text-slate-700 mb-2">Rating Layanan</p>
@@ -1008,7 +1033,6 @@ foreach (($tickets ?? []) as $t) {
                 </div>
                 <input type="hidden" name="rating_layanan" id="ratingLayananValue">
             </div>
-            <div id="ratingBarangRows" class="space-y-4 mb-4"></div>
             <textarea name="komentar" rows="2" placeholder="Saran / masukan (opsional)"
                 class="w-full border border-slate-300 rounded-xl px-4 py-3 text-sm mb-5
                        focus:ring-2 focus:ring-orange-400/30 focus:outline-none"></textarea>
@@ -1398,59 +1422,11 @@ foreach (($tickets ?? []) as $t) {
         }
     }
 
-    /* ============ RATING BARANG PERSEDIAAN (N baris bintang per barang) ============ */
-    var ratingBarangVals = {};
-    window.openRatingBarangModal = function(ticketId, items, ratingLayanan) {
+    /* ============ RATING LAYANAN TIKET PERSEDIAAN ============ */
+    window.openRatingLayananModal = function(ticketId, ratingLayanan) {
         var form = document.getElementById('ratingBarangForm');
         if (form) form.action = '<?= base_url("user_ticket/rating_barang/") ?>' + ticketId;
         setRatingLayanan(ratingLayanan || 0);
-        ratingBarangVals = {};
-        var box = document.getElementById('ratingBarangRows');
-        box.innerHTML = '';
-        (items || []).forEach(function (it) {
-            var bid = it.barang_id;
-            ratingBarangVals[bid] = it.rating || 0;
-            var row = document.createElement('div');
-            row.className = 'rounded-xl border border-slate-200 bg-slate-50/50 p-3 space-y-2';
-            var name = document.createElement('p');
-            name.className = 'text-sm font-semibold text-slate-800';
-            name.textContent = it.nama || ('Barang #' + bid);
-            row.appendChild(name);
-            var stars = document.createElement('div');
-            stars.className = 'flex gap-1 text-2xl';
-            for (var i = 1; i <= 5; i++) {
-                (function (v) {
-                    var s = document.createElement('span');
-                    s.id = 'rb-star-' + bid + '-' + v;
-                    s.className = 'cursor-pointer select-none ' + (v <= (it.rating || 0) ? 'text-yellow-400' : 'text-slate-300');
-                    s.textContent = '★';
-                    s.onclick = function () { window.setRatingBarang(bid, v); };
-                    stars.appendChild(s);
-                })(i);
-            }
-            row.appendChild(stars);
-            var hid = document.createElement('input');
-            hid.type = 'hidden'; hid.name = 'rating[' + bid + ']'; hid.id = 'rb-val-' + bid;
-            hid.value = it.rating || '';
-            row.appendChild(hid);
-
-            var ulasanWrap = document.createElement('div');
-            ulasanWrap.className = 'pt-1';
-            var ulasanLabel = document.createElement('label');
-            ulasanLabel.className = 'text-[11px] font-semibold text-slate-600 block mb-1';
-            ulasanLabel.textContent = 'Ulasan barang (opsional):';
-            ulasanWrap.appendChild(ulasanLabel);
-            var ulasanInput = document.createElement('textarea');
-            ulasanInput.name = 'ulasan_barang[' + bid + ']';
-            ulasanInput.rows = 2;
-            ulasanInput.className = 'w-full border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-800 placeholder:text-slate-400 focus:ring-2 focus:ring-orange-400/30 focus:outline-none resize-none bg-white';
-            ulasanInput.placeholder = 'Bagikan ulasan Anda tentang kualitas barang ini...';
-            ulasanInput.value = it.komentar_item || '';
-            ulasanWrap.appendChild(ulasanInput);
-            row.appendChild(ulasanWrap);
-
-            box.appendChild(row);
-        });
         var m = document.getElementById('ratingBarangModal');
         m.classList.remove('hidden'); m.classList.add('flex');
     };
@@ -1459,16 +1435,6 @@ foreach (($tickets ?? []) as $t) {
         document.getElementById('ratingLayananValue').value = val || '';
         for (var i = 1; i <= 5; i++) {
             var s = document.getElementById('rl-star-' + i);
-            if (s) s.className = 'cursor-pointer select-none ' + (i <= val ? 'text-yellow-400' : 'text-slate-300');
-        }
-    };
-
-    window.setRatingBarang = function(bid, val) {
-        ratingBarangVals[bid] = val;
-        var hid = document.getElementById('rb-val-' + bid);
-        if (hid) hid.value = val;
-        for (var i = 1; i <= 5; i++) {
-            var s = document.getElementById('rb-star-' + bid + '-' + i);
             if (s) s.className = 'cursor-pointer select-none ' + (i <= val ? 'text-yellow-400' : 'text-slate-300');
         }
     };
@@ -1699,17 +1665,14 @@ foreach (($tickets ?? []) as $t) {
             });
         }
 
-        // Rating gabungan: wajib rating layanan atau minimal satu barang.
+        // Rating layanan wajib dipilih sebelum dikirim.
         var ratingBarangForm = document.getElementById('ratingBarangForm');
         if (ratingBarangForm) {
             ratingBarangForm.addEventListener('submit', function(e) {
                 var ok = parseInt(document.getElementById('ratingLayananValue').value || '0', 10) >= 1;
-                ratingBarangForm.querySelectorAll('input[name^="rating["]').forEach(function (el) {
-                    if (parseInt(el.value || '0', 10) >= 1) ok = true;
-                });
                 if (!ok) {
                     e.preventDefault();
-                    if (window.Swal) Swal.fire({ icon: 'warning', title: 'Belum ada rating', text: 'Beri rating layanan atau minimal satu barang.' });
+                    if (window.Swal) Swal.fire({ icon: 'warning', title: 'Belum ada rating', text: 'Beri rating layanan terlebih dahulu.' });
                     return;
                 }
                 var btn = document.getElementById('submitRatingBarangBtn');
