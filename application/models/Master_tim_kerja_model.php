@@ -50,6 +50,14 @@ class Master_tim_kerja_model extends CI_Model
             ->count_all_results('master_tim_kerja') > 0;
     }
 
+    public function is_valid_selection($name, $year, $legacy_name = '')
+    {
+        $name = trim((string) $name);
+        return $name === ''
+            || $this->is_active_name($name, $year)
+            || ($legacy_name !== '' && $name === $legacy_name);
+    }
+
     public function insert_name($name, $year)
     {
         return $this->db->insert('master_tim_kerja', [

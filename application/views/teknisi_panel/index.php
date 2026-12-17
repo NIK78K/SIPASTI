@@ -2212,11 +2212,15 @@ foreach ($tickets_my as $t):
         <label class="text-xs text-gray-400 font-semibold mb-1.5 block">
             🏢 Unit/Tim Kerja <span class="text-red-400">*</span>
         </label>
-        <input type="text" id="editRuangRapatUnitKerja"
-               placeholder="Contoh: Bagian Keuangan / Tim IPDS"
-               class="w-full bg-slate-800/80 border border-indigo-500/30 rounded-xl px-4 py-3
-                      text-sm header-title focus:outline-none focus:ring-2
-                      focus:ring-indigo-500/50 transition-all">
+        <select id="editRuangRapatUnitKerja"
+                class="w-full bg-slate-800/80 border border-indigo-500/30 rounded-xl px-4 py-3
+                       text-sm header-title focus:outline-none focus:ring-2
+                       focus:ring-indigo-500/50 transition-all">
+            <option value="">-- Pilih Tim Kerja --</option>
+            <?php foreach (($unit_kerja_list ?? []) as $uk): ?>
+                <option value="<?= htmlspecialchars($uk) ?>"><?= htmlspecialchars($uk) ?></option>
+            <?php endforeach; ?>
+        </select>
     </div>
 
     <!-- Tanggal -->
@@ -4271,7 +4275,20 @@ if (isGangguan) {
             if (res.status !== 'success') return;
             var p = res.peminjaman;
 
-            document.getElementById('editRuangRapatUnitKerja').value    = p.unit_kerja    || '';
+            var unitSelect = document.getElementById('editRuangRapatUnitKerja');
+            Array.prototype.slice.call(unitSelect.options).forEach(function(option) {
+                if (option.dataset.legacy === '1') option.remove();
+            });
+            if (p.unit_kerja && !Array.prototype.some.call(unitSelect.options, function(option) {
+                return option.value === p.unit_kerja;
+            })) {
+                var legacyOption = document.createElement('option');
+                legacyOption.value = p.unit_kerja;
+                legacyOption.textContent = p.unit_kerja + ' (nonaktif, dipertahankan)';
+                legacyOption.dataset.legacy = '1';
+                unitSelect.appendChild(legacyOption);
+            }
+            unitSelect.value = p.unit_kerja || '';
             document.getElementById('editRuangRapatTanggal').value      = p.tanggal       || '';
             document.getElementById('editRuangRapatJamMulai').value     = (p.jam_mulai    || '').substring(0,5);
             document.getElementById('editRuangRapatKeperluan').value    = p.keperluan     || '';

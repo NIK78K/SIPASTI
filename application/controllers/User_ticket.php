@@ -133,6 +133,24 @@ public function create_permintaan()
 {
   if ($this->input->post()) {
     $_POST['kategori'] = 'permintaan';
+    $unit_fields = [];
+    if ($this->input->post('is_ruang_rapat') == '1') {
+        $unit_fields['unit_kerja'] = true;
+    } elseif ($this->input->post('is_kendaraan') == '1') {
+        $unit_fields['kend_unit_kerja'] = true;
+    } elseif ($this->input->post('is_bmn') == '1') {
+        $unit_fields['bmn_unit_kerja'] = true;
+    } else {
+        $unit_fields['unit_kerja_tanpa_jadwal'] = false;
+    }
+    foreach ($unit_fields as $field => $required) {
+        $name = trim((string) $this->input->post($field, true));
+        if (($required && $name === '') || !$this->Master_tim_kerja_model->is_valid_selection($name, date('Y'))) {
+            $this->session->set_flashdata('error', 'Pilih Tim Kerja yang aktif pada master tahun ini.');
+            redirect('user_ticket/create_permintaan');
+            exit;
+        }
+    }
 
     // ── Conflict check ruang rapat ──
     if ($this->input->post('is_ruang_rapat') == '1') {
@@ -253,24 +271,7 @@ $data = [
 ================================ */
 private function _unit_kerja_options()
 {
-    $unit_kerja_list = $this->db
-        ->select('unit_kerja')
-        ->where('unit_kerja IS NOT NULL', null, false)
-        ->where("TRIM(unit_kerja) <> ''", null, false)
-        ->group_by('unit_kerja')
-        ->order_by('unit_kerja', 'ASC')
-        ->get('user_profiles')
-        ->result_array();
-    $unit_kerja_list = array_values(array_filter(array_map(function ($r) {
-        return trim($r['unit_kerja'] ?? '');
-    }, $unit_kerja_list)));
-    $unit_kerja_default = trim($this->db
-        ->select('unit_kerja')
-        ->where('user_id', $this->session->userdata('user_id'))
-        ->get('user_profiles')
-        ->row('unit_kerja') ?? '');
-
-    return [$unit_kerja_list, $unit_kerja_default];
+    return $this->_tim_kerja_persediaan_options();
 }
 
 private function _tim_kerja_persediaan_options()
@@ -289,9 +290,7 @@ private function _tim_kerja_persediaan_options()
 
 private function _valid_persediaan_tim_kerja($name, $legacy_name = '')
 {
-    return $name === ''
-        || $this->Master_tim_kerja_model->is_active_name($name, (int) date('Y'))
-        || ($legacy_name !== '' && $name === $legacy_name);
+    return $this->Master_tim_kerja_model->is_valid_selection($name, (int) date('Y'), $legacy_name);
 }
 
 /* ===============================
@@ -1157,6 +1156,7 @@ public function edit_ticket($ticket_id)
 
     $data['ticket']    = $ticket;
     $data['perangkat'] = $this->User_ticket_model->get_perangkat();
+    list($data['unit_kerja_list'], $data['unit_kerja_default']) = $this->_tim_kerja_persediaan_options();
     $data['sub_kategori'] = $this->User_ticket_model
                                 ->get_sub_kategori($ticket['kategori_id']);
 
@@ -1188,6 +1188,21 @@ public function update_ticket($ticket_id)
     }
 
     $kategori_slug = $ticket['kategori_slug'];
+    $legacy_unit_kerja = '';
+    if (preg_match('/^Unit Kerja:\s*(.+)$/mi', (string) ($ticket['jenis_kerusakan'] ?? ''), $m)) {
+        $legacy_unit_kerja = trim($m[1]);
+    }
+    $unit_kerja_tanpa_jadwal = trim((string) $this->input->post('unit_kerja_tanpa_jadwal', true));
+    if ($kategori_slug === 'permintaan'
+        && !$this->Master_tim_kerja_model->is_valid_selection(
+            $unit_kerja_tanpa_jadwal,
+            (int) date('Y'),
+            $legacy_unit_kerja
+        )) {
+        $this->session->set_flashdata('error', 'Tim Kerja tidak valid atau sudah nonaktif.');
+        redirect('user_ticket/edit_ticket/' . $ticket_id);
+        exit;
+    }
     $update_data   = [];
 
     /* ── Reset ke Menunggu + lepas teknisi jika sebelumnya On Progress ── */
@@ -1270,9 +1285,10 @@ public function update_ticket($ticket_id)
         } else {
             $catatan = ["Detail Permintaan: " . $jenis_layanan];
             if ($v = $this->input->post('lokasi_tanpa_jadwal')) {
-                $catatan[]                  = "Lokasi/Unit: {$v}";
+                $catatan[]                  = "Lokasi: {$v}";
                 $update_data['lokasi']      = $v;
             }
+            if ($unit_kerja_tanpa_jadwal !== '') $catatan[] = 'Unit Kerja: ' . $unit_kerja_tanpa_jadwal;
             if ($v = $this->input->post('permintaan_lain_tanpa_jadwal')) {
                 $catatan[] = "Catatan Tambahan:\n{$v}";
             }

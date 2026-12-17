@@ -9,6 +9,7 @@ $jenis_kerusakan_raw = $ticket['jenis_kerusakan'] ?? '';
 // Untuk permintaan: ekstrak field-field yang diformat waktu create
 $saved_detail       = '';
 $saved_lokasi_unit  = $ticket['lokasi'] ?? '';
+$saved_unit_kerja   = '';
 $saved_catatan      = '';
 $saved_jumlah_peserta  = '';
 $saved_jumlah_breakout = '';
@@ -27,6 +28,10 @@ if ($is_permintaan) {
             $saved_detail = trim(substr($line, strlen('Detail Permintaan:')));
         } elseif (str_starts_with($line, 'Lokasi/Unit:')) {
             $saved_lokasi_unit = trim(substr($line, strlen('Lokasi/Unit:')));
+        } elseif (str_starts_with($line, 'Lokasi:')) {
+            $saved_lokasi_unit = trim(substr($line, strlen('Lokasi:')));
+        } elseif (str_starts_with($line, 'Unit Kerja:')) {
+            $saved_unit_kerja = trim(substr($line, strlen('Unit Kerja:')));
         } elseif (str_starts_with($line, 'Jumlah Peserta:')) {
             $saved_jumlah_peserta = trim(str_replace(' orang', '', substr($line, strlen('Jumlah Peserta:'))));
         } elseif (str_starts_with($line, 'Jumlah Breakout Room:')) {
@@ -463,13 +468,33 @@ $saved_durasi         = $ticket['durasi']          ?? '';
                         <span class="text-xs font-normal text-gray-500">(Opsional)</span>
                     </label>
                     <div>
-                        <label class="text-xs text-gray-600 font-semibold mb-1.5 block">Lokasi / Unit Kerja</label>
+                        <label class="text-xs text-gray-600 font-semibold mb-1.5 block">Lokasi</label>
                         <input type="text" name="lokasi_tanpa_jadwal"
                                value="<?= htmlspecialchars($saved_lokasi_unit) ?>"
-                               placeholder="Contoh: Ruang IT Lantai 2 / Bagian Keuangan"
+                               placeholder="Contoh: Ruang IT Lantai 2"
                                class="w-full h-12 rounded-xl px-4 border-2 border-gray-200
                                       focus:border-blue-500 focus:ring-4 focus:ring-blue-100
                                       text-gray-800 transition-all hover:border-gray-300">
+                    </div>
+                    <div>
+                        <label class="text-xs text-gray-600 font-semibold mb-1.5 block">Tim Kerja</label>
+                        <select name="unit_kerja_tanpa_jadwal"
+                                class="w-full h-12 rounded-xl px-4 border-2 border-gray-200
+                                       focus:border-blue-500 focus:ring-4 focus:ring-blue-100
+                                       text-gray-800 transition-all hover:border-gray-300">
+                            <option value="">-- Pilih Tim Kerja --</option>
+                            <?php if ($saved_unit_kerja !== '' && !in_array($saved_unit_kerja, $unit_kerja_list ?? [], true)): ?>
+                                <option value="<?= htmlspecialchars($saved_unit_kerja) ?>" selected>
+                                    <?= htmlspecialchars($saved_unit_kerja) ?> (nonaktif, dipertahankan)
+                                </option>
+                            <?php endif; ?>
+                            <?php foreach (($unit_kerja_list ?? []) as $uk): ?>
+                                <option value="<?= htmlspecialchars($uk) ?>"
+                                    <?= $saved_unit_kerja === (string) $uk ? 'selected' : '' ?>>
+                                    <?= htmlspecialchars($uk) ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
                     </div>
                     <div>
                         <label class="text-xs text-gray-600 font-semibold mb-1.5 block">Catatan Tambahan</label>

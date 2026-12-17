@@ -1,5 +1,6 @@
 <?php
 $ticket = $ticket ?? [];
+$unit_kerja_list = $unit_kerja_list ?? [];
 
 /* ── Deteksi tipe tiket ── */
 $jk       = $ticket['jenis_kerusakan'] ?? '';
@@ -27,6 +28,7 @@ $isPengajuanPersediaan = $isPermintaan && !$isRuangRapat && !$isKendaraan && !$i
 $isPersediaan = $isPermintaan && !$isRuangRapat && !$isKendaraan && !$isBmn && !$isZoom && !$isPengajuanPersediaan
                 && (strpos($subSlug, 'persediaan') !== false || strpos($jk, '[PERMINTAAN BARANG PERSEDIAAN]') !== false);
 $isPermintaanBiasa = $isPermintaan && !$isZoom && !$isRuangRapat && !$isKendaraan && !$isBmn && !$isPersediaan && !$isPengajuanPersediaan;
+$legacyUnitKerja = parseJkField($jk, 'Unit Kerja:');
 
 /* ── Helper: ambil nilai dari baris jenis_kerusakan ── */
 function parseJkField($jk, $label) {
@@ -385,11 +387,11 @@ if ($isBmn) {
 
             <div>
                 <label class="text-xs etck-label block mb-1">Unit / Tim Kerja</label>
-                <input type="text" name="unit_kerja"
-                       value="<?= htmlspecialchars($pUnitKerja) ?>"
-                       placeholder="Contoh: Bagian Keuangan / Tim IPDS"
-                       class="etck-input w-full border rounded-lg px-3 py-2 text-sm
-                              focus:outline-none focus:ring-2 <?= $focusColor ?>">
+                <select name="unit_kerja" class="etck-input w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 <?= $focusColor ?>">
+                    <option value="">-- Pilih Tim Kerja --</option>
+                    <?php if ($pUnitKerja !== '' && !in_array($pUnitKerja, $unit_kerja_list, true)): ?><option value="<?= htmlspecialchars($pUnitKerja) ?>" selected><?= htmlspecialchars($pUnitKerja) ?> (nonaktif, dipertahankan)</option><?php endif; ?>
+                    <?php foreach ($unit_kerja_list as $uk): ?><option value="<?= htmlspecialchars($uk) ?>" <?= $pUnitKerja === $uk ? 'selected' : '' ?>><?= htmlspecialchars($uk) ?></option><?php endforeach; ?>
+                </select>
             </div>
 
             <div>
@@ -572,11 +574,11 @@ if ($isBmn) {
 
             <div>
                 <label class="text-xs etck-label block mb-1">Unit / Bidang Kerja</label>
-                <input type="text" name="kend_unit_kerja"
-                       value="<?= htmlspecialchars($kUnit) ?>"
-                       placeholder="Contoh: Bagian Keuangan"
-                       class="etck-input w-full border rounded-lg px-3 py-2 text-sm
-                              focus:outline-none focus:ring-2 <?= $focusColor ?>">
+                <select name="kend_unit_kerja" class="etck-input w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 <?= $focusColor ?>">
+                    <option value="">-- Pilih Tim Kerja --</option>
+                    <?php if ($kUnit !== '' && !in_array($kUnit, $unit_kerja_list, true)): ?><option value="<?= htmlspecialchars($kUnit) ?>" selected><?= htmlspecialchars($kUnit) ?> (nonaktif, dipertahankan)</option><?php endif; ?>
+                    <?php foreach ($unit_kerja_list as $uk): ?><option value="<?= htmlspecialchars($uk) ?>" <?= $kUnit === $uk ? 'selected' : '' ?>><?= htmlspecialchars($uk) ?></option><?php endforeach; ?>
+                </select>
             </div>
 
             <div>
@@ -689,11 +691,11 @@ if ($isBmn) {
 
             <div>
                 <label class="text-xs etck-label block mb-1">Unit / Bidang Kerja</label>
-                <input type="text" name="bmn_unit_kerja"
-                       value="<?= htmlspecialchars($bUnit) ?>"
-                       placeholder="Contoh: Bagian Keuangan"
-                       class="etck-input w-full border rounded-lg px-3 py-2 text-sm
-                              focus:outline-none focus:ring-2 <?= $focusColor ?>">
+                <select name="bmn_unit_kerja" class="etck-input w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 <?= $focusColor ?>">
+                    <option value="">-- Pilih Tim Kerja --</option>
+                    <?php if ($bUnit !== '' && !in_array($bUnit, $unit_kerja_list, true)): ?><option value="<?= htmlspecialchars($bUnit) ?>" selected><?= htmlspecialchars($bUnit) ?> (nonaktif, dipertahankan)</option><?php endif; ?>
+                    <?php foreach ($unit_kerja_list as $uk): ?><option value="<?= htmlspecialchars($uk) ?>" <?= $bUnit === $uk ? 'selected' : '' ?>><?= htmlspecialchars($uk) ?></option><?php endforeach; ?>
+                </select>
             </div>
 
             <div>
@@ -733,7 +735,7 @@ if ($isBmn) {
 
         <?php else: ?>
         <!-- ─────────── PERMINTAAN IT BIASA ─────────── -->
-        <?php $jkBersih = (string) preg_replace('/\[(ref|pengajuan_items_json):[^\]]*\]/s', '', $jk); ?>
+        <?php $jkBersih = (string) preg_replace('/\[(ref|pengajuan_items_json):[^\]]*\]|^Unit Kerja:\s*.*(?:\R|$)/mi', '', $jk); ?>
         <div class="space-y-4 pt-1 border-t etck-border">
             <p class="text-xs font-semibold <?= $accentCls ?> pt-3">Detail Permintaan</p>
 
@@ -747,12 +749,23 @@ if ($isBmn) {
 
             <?php if (!empty($ticket['lokasi'])): ?>
             <div>
-                <label class="text-xs etck-label block mb-1">Lokasi / Unit Kerja</label>
+                <label class="text-xs etck-label block mb-1">Lokasi</label>
                 <input type="text" name="lokasi"
                        value="<?= htmlspecialchars($ticket['lokasi'] ?? '') ?>"
                        placeholder="Contoh: Lantai 2 – Ruang IT"
                        class="etck-input w-full border rounded-lg px-3 py-2 text-sm
                               focus:outline-none focus:ring-2 <?= $focusColor ?>">
+            </div>
+            <?php endif ?>
+
+            <?php if ($isPermintaanBiasa): ?>
+            <div>
+                <label class="text-xs etck-label block mb-1">Tim Kerja</label>
+                <select name="unit_kerja_tanpa_jadwal" class="etck-input w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 <?= $focusColor ?>">
+                    <option value="">-- Pilih Tim Kerja --</option>
+                    <?php if ($legacyUnitKerja !== '' && !in_array($legacyUnitKerja, $unit_kerja_list, true)): ?><option value="<?= htmlspecialchars($legacyUnitKerja) ?>" selected><?= htmlspecialchars($legacyUnitKerja) ?> (nonaktif, dipertahankan)</option><?php endif; ?>
+                    <?php foreach ($unit_kerja_list as $uk): ?><option value="<?= htmlspecialchars($uk) ?>" <?= $legacyUnitKerja === $uk ? 'selected' : '' ?>><?= htmlspecialchars($uk) ?></option><?php endforeach; ?>
+                </select>
             </div>
             <?php endif ?>
 

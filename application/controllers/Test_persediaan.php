@@ -20,7 +20,8 @@ class Test_persediaan extends CI_Controller {
             'Stok_awal_persediaan_model',
             'Transaksi_persediaan_model',
             'User_ticket_model',
-            'Ticket_model'
+            'Ticket_model',
+            'Master_tim_kerja_model'
         ]);
     }
 
@@ -140,6 +141,42 @@ class Test_persediaan extends CI_Controller {
         $this->db->trans_start(); // Mulai transaksi isolasi test
 
         try {
+            $team_name = 'TEST TEAM ' . date('YmdHis') . mt_rand(100, 999);
+            $team_year = (int) date('Y');
+            $this->assert(
+                $this->Master_tim_kerja_model->insert_name($team_name, $team_year),
+                'Tim Kerja test dapat dibuat untuk tahun berjalan'
+            );
+            $team = $this->db->where('nama_tim_kerja', $team_name)
+                ->where('tahun', $team_year)->get('master_tim_kerja')->row();
+            $this->assert(
+                $this->Master_tim_kerja_model->is_valid_selection($team_name, $team_year),
+                'Tim aktif tahun berjalan valid untuk pilihan baru'
+            );
+            $this->assert(
+                !$this->Master_tim_kerja_model->is_valid_selection('TEST TEAM UNKNOWN', $team_year),
+                'Nama tim yang tidak terdaftar ditolak'
+            );
+            $this->assert(
+                !$this->Master_tim_kerja_model->is_valid_selection($team_name, $team_year - 1),
+                'Tim tahun berjalan tidak bisa dipakai lintas tahun'
+            );
+            $this->assert(
+                $this->Master_tim_kerja_model->is_valid_selection('', $team_year),
+                'Pilihan kosong tetap mengikuti perilaku field opsional'
+            );
+            if ($team) {
+                $this->Master_tim_kerja_model->set_status($team->id, 'Nonaktif');
+                $this->assert(
+                    !$this->Master_tim_kerja_model->is_valid_selection($team_name, $team_year),
+                    'Tim nonaktif tidak valid untuk pilihan baru'
+                );
+                $this->assert(
+                    $this->Master_tim_kerja_model->is_valid_selection($team_name, $team_year, $team_name),
+                    'Tim nonaktif yang tidak diubah tetap valid sebagai nilai lama'
+                );
+            }
+
             // Ambil user tester atau user pertama
             $user = $this->db->get('users', 1)->row();
             $userId = $user ? (int) $user->id : 1;

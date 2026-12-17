@@ -266,12 +266,26 @@
                             <span class="text-xs font-normal text-gray-500">(Opsional)</span>
                         </label>
                         <div>
-                            <label class="text-xs text-gray-600 font-semibold mb-1.5 block">Lokasi / Unit Kerja</label>
+                            <label class="text-xs text-gray-600 font-semibold mb-1.5 block">Lokasi</label>
                             <input type="text" name="lokasi_tanpa_jadwal" id="lokasiTanpaJadwal"
-                                   placeholder="Contoh: Ruang IT Lantai 2 / Bagian Keuangan"
+                                   placeholder="Contoh: Ruang IT Lantai 2"
                                    class="w-full h-12 rounded-xl px-4 border-2 border-gray-200
                                           focus:border-blue-500 focus:ring-4 focus:ring-blue-100
                                           text-gray-800 transition-all hover:border-gray-300">
+                        </div>
+                        <div>
+                            <label class="text-xs text-gray-600 font-semibold mb-1.5 block">Tim Kerja</label>
+                            <select name="unit_kerja_tanpa_jadwal" id="unitKerjaTanpaJadwal"
+                                    class="w-full h-12 rounded-xl px-4 border-2 border-gray-200
+                                           focus:border-blue-500 focus:ring-4 focus:ring-blue-100
+                                           text-gray-800 transition-all hover:border-gray-300">
+                                <option value="">-- Pilih Tim Kerja --</option>
+                                <?php foreach (($unit_kerja_list ?? []) as $uk): ?>
+                                    <option value="<?= htmlspecialchars($uk) ?>" <?= (string) ($unit_kerja_default ?? '') === (string) $uk ? 'selected' : '' ?>>
+                                        <?= htmlspecialchars($uk) ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
                         </div>
                         <div>
                             <label class="text-xs text-gray-600 font-semibold mb-1.5 block">Catatan Tambahan</label>
@@ -753,11 +767,17 @@
                     <!-- Detail lainnya -->
                     <div>
                         <label class="text-xs text-gray-600 font-semibold mb-1.5 block">Unit/Bidang Kerja <span class="text-red-500">*</span></label>
-                        <input type="text" name="bmn_unit_kerja" id="bmnUnitKerja"
-                               placeholder="Contoh: Bagian Keuangan / Tim IPDS"
+                        <select name="bmn_unit_kerja" id="bmnUnitKerja"
                                class="w-full h-14 rounded-xl px-5 border-2 border-gray-200
                                       focus:border-purple-500 focus:ring-4 focus:ring-purple-100
                                       text-gray-800 transition-all hover:border-gray-300">
+                            <option value="">-- Pilih unit kerja --</option>
+                            <?php foreach (($unit_kerja_list ?? []) as $uk): ?>
+                                <option value="<?= htmlspecialchars($uk) ?>" <?= (string) ($unit_kerja_default ?? '') === (string) $uk ? 'selected' : '' ?>>
+                                    <?= htmlspecialchars($uk) ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
                     </div>
 
                     <div>

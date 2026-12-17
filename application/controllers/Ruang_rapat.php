@@ -18,6 +18,7 @@ class Ruang_rapat extends CI_Controller
         'Kendaraan_model',
         'Peminjaman_bmn_model',   // ← tambah ini
         'Master_bmn_model',       // ← tambah ini
+        'Master_tim_kerja_model',
     ]);
 }
 
@@ -78,6 +79,7 @@ class Ruang_rapat extends CI_Controller
         'daftar_kendaraan'     => $semua_kendaraan,
         'peminjaman_bmn'       => $this->Peminjaman_bmn_model->get_all(),
 'daftar_bmn'           => $this->Master_bmn_model->get_aktif(),
+'unit_kerja_list'      => $this->Master_tim_kerja_model->get_active_names((int) date('Y')),
 'bmn_total'            => $this->Peminjaman_bmn_model->count_total(),
 'bmn_menunggu'         => $this->Peminjaman_bmn_model->count_by_status('Menunggu'),
 'bmn_disetujui'        => $this->Peminjaman_bmn_model->count_by_status('Disetujui'),
@@ -156,9 +158,16 @@ public function jadwal_kendaraan_ajax()
     public function simpan()
     {
         $ruangan_id  = (int) $this->input->post('ruangan_id');
+        $unit_kerja  = trim((string) $this->input->post('unit_kerja', true));
         $tanggal     = $this->input->post('tanggal', true);
         $jam_mulai   = $this->input->post('jam_mulai', true);
         $jam_selesai = $this->input->post('jam_selesai', true);
+
+        if (!$this->_valid_tim_kerja($unit_kerja)) {
+            $this->session->set_flashdata('error', 'Pilih Tim Kerja yang aktif pada master tahun ini.');
+            redirect('ruang_rapat');
+            return;
+        }
 
         if ($jam_mulai >= $jam_selesai) {
             $this->session->set_flashdata('error', 'Jam selesai harus lebih besar dari jam mulai.');
@@ -176,7 +185,7 @@ public function jadwal_kendaraan_ajax()
         $data = [
             'ruangan_id'       => $ruangan_id,
             'nama_peminjam'    => $this->input->post('nama_peminjam', true),
-            'unit_kerja'       => $this->input->post('unit_kerja', true),
+            'unit_kerja'       => $unit_kerja,
             'tanggal'          => $tanggal,
             'jam_mulai'        => $jam_mulai,
             'jam_selesai'      => $jam_selesai,
@@ -198,8 +207,17 @@ public function jadwal_kendaraan_ajax()
     public function update()
     {
         $id          = (int) $this->input->post('id');
+        $unit_kerja  = trim((string) $this->input->post('unit_kerja', true));
         $jam_mulai   = $this->input->post('jam_mulai', true);
         $jam_selesai = $this->input->post('jam_selesai', true);
+
+        $legacy = $this->db->select('unit_kerja')->where('id', $id)
+            ->get('peminjaman_ruang_rapat')->row('unit_kerja');
+        if (!$this->_valid_tim_kerja($unit_kerja, $legacy)) {
+            $this->session->set_flashdata('error', 'Pilih Tim Kerja yang aktif pada master tahun ini.');
+            redirect('ruang_rapat');
+            return;
+        }
 
         if ($jam_mulai >= $jam_selesai) {
             $this->session->set_flashdata('error', 'Jam selesai harus lebih besar dari jam mulai.');
@@ -215,7 +233,7 @@ public function jadwal_kendaraan_ajax()
 
         $data = [
             'nama_peminjam'    => $this->input->post('nama_peminjam', true),
-            'unit_kerja'       => $this->input->post('unit_kerja', true),
+            'unit_kerja'       => $unit_kerja,
             'tanggal'          => $this->input->post('tanggal', true),
             'jam_mulai'        => $jam_mulai,
             'jam_selesai'      => $jam_selesai,
@@ -274,8 +292,15 @@ public function jadwal_kendaraan_ajax()
     public function simpan_kendaraan()
     {
         $kendaraan_id     = (int) $this->input->post('kendaraan_id');
+        $unit_kerja       = trim((string) $this->input->post('unit_kerja', true));
         $tanggal_pinjam   = $this->input->post('tanggal_pinjam', true);
         $tanggal_kembali  = $this->input->post('tanggal_kembali', true);
+
+        if (!$this->_valid_tim_kerja($unit_kerja)) {
+            $this->session->set_flashdata('error', 'Pilih Tim Kerja yang aktif pada master tahun ini.');
+            redirect('ruang_rapat?tab=kendaraan');
+            return;
+        }
 
         // Validasi tanggal kembali >= tanggal pinjam
         if ($tanggal_kembali < $tanggal_pinjam) {
@@ -292,7 +317,7 @@ public function jadwal_kendaraan_ajax()
         $data = [
             'kendaraan_id'   => $kendaraan_id,
             'nama_peminjam'  => $this->input->post('nama_peminjam', true),
-            'unit_kerja'     => $this->input->post('unit_kerja', true),
+            'unit_kerja'     => $unit_kerja,
             'keperluan'      => $this->input->post('keperluan', true),
             'tujuan'         => $this->input->post('tujuan', true),
             'tanggal_pinjam' => $tanggal_pinjam,
@@ -312,8 +337,17 @@ public function jadwal_kendaraan_ajax()
     public function update_kendaraan()
     {
         $id              = (int) $this->input->post('id');
+        $unit_kerja      = trim((string) $this->input->post('unit_kerja', true));
         $tanggal_pinjam  = $this->input->post('tanggal_pinjam', true);
         $tanggal_kembali = $this->input->post('tanggal_kembali', true);
+
+        $legacy = $this->db->select('unit_kerja')->where('id', $id)
+            ->get('peminjaman_kendaraan')->row('unit_kerja');
+        if (!$this->_valid_tim_kerja($unit_kerja, $legacy)) {
+            $this->session->set_flashdata('error', 'Pilih Tim Kerja yang aktif pada master tahun ini.');
+            redirect('ruang_rapat?tab=kendaraan');
+            return;
+        }
 
         if ($tanggal_kembali < $tanggal_pinjam) {
             $this->session->set_flashdata('error', 'Tanggal kembali tidak boleh sebelum tanggal pinjam.');
@@ -324,7 +358,7 @@ public function jadwal_kendaraan_ajax()
 
         $data = [
             'nama_peminjam'  => $this->input->post('nama_peminjam', true),
-            'unit_kerja'     => $this->input->post('unit_kerja', true),
+            'unit_kerja'     => $unit_kerja,
             'keperluan'      => $this->input->post('keperluan', true),
             'tujuan'         => $this->input->post('tujuan', true),
             'tanggal_pinjam' => $tanggal_pinjam,
@@ -449,9 +483,16 @@ foreach ($raw as $r) {
  public function simpan_bmn()
     {
         $bmn_id          = (int) $this->input->post('bmn_id');
+        $unit_kerja      = trim((string) $this->input->post('unit_kerja', true));
         $tanggal_pinjam  = $this->input->post('tanggal_pinjam', true);
         $tanggal_kembali = $this->input->post('tanggal_kembali', true);
  
+        if (!$this->_valid_tim_kerja($unit_kerja)) {
+            $this->session->set_flashdata('error', 'Pilih Tim Kerja yang aktif pada master tahun ini.');
+            redirect('ruang_rapat?tab=bmn');
+            return;
+        }
+
         // Validasi tanggal
         if ($tanggal_kembali < $tanggal_pinjam) {
             $this->session->set_flashdata('error', 'Tanggal kembali tidak boleh sebelum tanggal pinjam.');
@@ -467,7 +508,7 @@ foreach ($raw as $r) {
         $data = [
             'bmn_id'              => $bmn_id,
             'nama_peminjam'       => $this->input->post('nama_peminjam', true),
-            'unit_kerja'          => $this->input->post('unit_kerja', true),
+            'unit_kerja'          => $unit_kerja,
             'tujuan_peminjaman'   => $this->input->post('tujuan_peminjaman', true),
             'tanggal_pinjam'      => $tanggal_pinjam,
             'tanggal_kembali'     => $tanggal_kembali,
@@ -485,9 +526,18 @@ foreach ($raw as $r) {
     public function update_bmn()
     {
         $id              = (int) $this->input->post('id');
+        $unit_kerja      = trim((string) $this->input->post('unit_kerja', true));
         $tanggal_pinjam  = $this->input->post('tanggal_pinjam', true);
         $tanggal_kembali = $this->input->post('tanggal_kembali', true);
  
+        $legacy = $this->db->select('unit_kerja')->where('id', $id)
+            ->get('peminjaman_bmn')->row('unit_kerja');
+        if (!$this->_valid_tim_kerja($unit_kerja, $legacy)) {
+            $this->session->set_flashdata('error', 'Pilih Tim Kerja yang aktif pada master tahun ini.');
+            redirect('ruang_rapat?tab=bmn');
+            return;
+        }
+
         if ($tanggal_kembali < $tanggal_pinjam) {
             $this->session->set_flashdata('error', 'Tanggal kembali tidak boleh sebelum tanggal pinjam.');
             redirect('ruang_rapat?tab=bmn');
@@ -499,7 +549,7 @@ foreach ($raw as $r) {
  
         $data = [
             'nama_peminjam'      => $this->input->post('nama_peminjam', true),
-            'unit_kerja'         => $this->input->post('unit_kerja', true),
+            'unit_kerja'         => $unit_kerja,
             'tujuan_peminjaman'  => $this->input->post('tujuan_peminjaman', true),
             'tanggal_pinjam'     => $tanggal_pinjam,
             'tanggal_kembali'    => $tanggal_kembali,
@@ -516,6 +566,11 @@ foreach ($raw as $r) {
         $this->Peminjaman_bmn_model->update($id, $data);
         $this->session->set_flashdata('success', 'Data peminjaman BMN berhasil diperbarui.');
         redirect('ruang_rapat?tab=bmn');
+    }
+
+    private function _valid_tim_kerja($name, $legacy_name = '')
+    {
+        return $this->Master_tim_kerja_model->is_valid_selection($name, (int) date('Y'), $legacy_name);
     }
  
     public function setujui_bmn($id)

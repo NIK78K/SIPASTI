@@ -10,6 +10,7 @@ public function __construct()
     $this->load->model('Ticket_model');
     $this->load->model('Inventory_model');
     $this->load->model('Teknisi_model');
+    $this->load->model('Master_tim_kerja_model');
     $this->load->library('pagination');
 
     // 🔒 KUNCI: teknisi hanya boleh LIHAT
@@ -447,6 +448,7 @@ public function edit($id)
         if (!$data['ticket']) {
             show_404();
         }
+        $data['unit_kerja_list'] = $this->Master_tim_kerja_model->get_active_names((int) date('Y'));
 
         // 🔥 LOAD SEBAGAI STANDALONE (TANPA HEADER/FOOTER)
         $this->load->view('ticket/edit', $data);
@@ -490,6 +492,37 @@ public function edit($id)
         $perluJadwal = (int)($sub['perlu_jadwal'] ?? 0);
     }
     $isZoom = $isPermintaan && !$isRuangRapat && !$isKendaraan && !$isBmn && $perluJadwal == 1;
+
+    $unit_check = null;
+    if ($isRuangRapat && preg_match('/\[ref:peminjaman_id=(\d+)\]/', $jk, $m)) {
+        $unit_check = ['unit_kerja', 'peminjaman_ruang_rapat', (int) $m[1]];
+    } elseif ($isKendaraan && preg_match('/\[ref:peminjaman_kendaraan_id=(\d+)\]/', $jk, $m)) {
+        $unit_check = ['kend_unit_kerja', 'peminjaman_kendaraan', (int) $m[1]];
+    } elseif ($isBmn && preg_match('/\[ref:peminjaman_bmn_id=(\d+)\]/', $jk, $m)) {
+        $unit_check = ['bmn_unit_kerja', 'peminjaman_bmn', (int) $m[1]];
+    } elseif ($isPermintaan && !$isZoom) {
+        $legacy = '';
+        if (preg_match('/^Unit Kerja:\s*(.+)$/mi', $jk, $m)) $legacy = trim($m[1]);
+        $unit_check = ['unit_kerja_tanpa_jadwal', null, $legacy];
+    }
+
+    if ($unit_check) {
+        list($field, $table, $reference) = $unit_check;
+        $legacy = $table
+            ? $this->db->select('unit_kerja')->where('id', $reference)->get($table)->row('unit_kerja')
+            : $reference;
+        $selection = trim((string) $this->input->post($field, true));
+        if (!$this->Master_tim_kerja_model->is_valid_selection($selection, (int) date('Y'), $legacy)) {
+            $message = 'Pilih Tim Kerja yang aktif pada master tahun ini.';
+            if ($this->input->is_ajax_request()) {
+                echo json_encode(['status' => 'error', 'message' => $message]);
+            } else {
+                $this->session->set_flashdata('error', $message);
+                redirect('ticket/edit/' . $id);
+            }
+            return;
+        }
+    }
  
     /* ── Data umum (status, teknisi, selesai_at) ── */
     $statusInput = $this->input->post('status');
@@ -583,7 +616,7 @@ public function edit($id)
         if ($peminjaman_id) {
             $pemData = [];
             if ($ruanganId)       $pemData['ruangan_id']       = $ruanganId;
-            if ($unitKerja)       $pemData['unit_kerja']        = $unitKerja;
+            $pemData['unit_kerja'] = $unitKerja;
             if ($tanggalRapat)    $pemData['tanggal']           = $tanggalRapat;
             if ($jamMulai)        $pemData['jam_mulai']         = $jamMulai;
             if ($jamSelesai)      $pemData['jam_selesai']       = $jamSelesai;
@@ -645,7 +678,7 @@ public function edit($id)
         if ($peminjaman_id) {
             $kendData = [];
             if ($kKendaraanId)  $kendData['kendaraan_id']   = $kKendaraanId;
-            if ($kUnitKerja)    $kendData['unit_kerja']      = $kUnitKerja;
+            $kendData['unit_kerja'] = $kUnitKerja;
             if ($kKeperluan)    $kendData['keperluan']       = $kKeperluan;
             if ($kTujuan)       $kendData['tujuan']          = $kTujuan;
             if ($kTglPinjam)    $kendData['tanggal_pinjam']  = $kTglPinjam;
@@ -701,7 +734,7 @@ public function edit($id)
         if ($peminjaman_id) {
             $bmnData = [];
             if ($bmnId)          $bmnData['bmn_id']           = $bmnId;
-            if ($bmnUnit)        $bmnData['unit_kerja']        = $bmnUnit;
+            $bmnData['unit_kerja'] = $bmnUnit;
             if ($bmnTujuan)      $bmnData['tujuan']            = $bmnTujuan;
             if ($bmnTglPinjam)   $bmnData['tanggal_pinjam']   = $bmnTglPinjam;
             if ($bmnTglKembali)  $bmnData['tanggal_kembali']  = $bmnTglKembali;
@@ -733,9 +766,13 @@ public function edit($id)
  
     } else {
         /* ── PERMINTAAN IT BIASA ── */
-        $jkBaru = trim($this->input->post('jenis_kerusakan'));
+        $jkInput = $this->input->post('jenis_kerusakan');
+        $jkBaru = trim((string) $jkInput);
         $lokasi = trim($this->input->post('lokasi'));
-        if ($jkBaru) $data['jenis_kerusakan'] = $jkBaru;
+        $unitKerja = trim((string) $this->input->post('unit_kerja_tanpa_jadwal'));
+        $jkBaru = preg_replace('/^Unit Kerja:\s*.*(?:\R|$)/mi', '', $jkBaru);
+        if ($unitKerja !== '') $jkBaru = trim($jkBaru) . "\nUnit Kerja: " . $unitKerja;
+        if ($jkInput !== false) $data['jenis_kerusakan'] = $jkBaru;
         if ($lokasi) $data['lokasi']           = $lokasi;
     }
  /* ── Sinkron status ke tabel peminjaman terkait ── */

@@ -376,8 +376,11 @@ elseif ($kategori_slug === 'permintaan' &&
             $catatan[] = "Detail Permintaan: " . $jenis_layanan;
 
             if ($lokasi = $this->input->post('lokasi_tanpa_jadwal')) {
-                $catatan[]      = "Lokasi/Unit: " . $lokasi;
+                $catatan[]      = "Lokasi: " . $lokasi;
                 $data['lokasi'] = $lokasi;
+            }
+            if ($unit_kerja = trim((string) $this->input->post('unit_kerja_tanpa_jadwal'))) {
+                $catatan[] = "Unit Kerja: " . $unit_kerja;
             }
             if ($v = $this->input->post('permintaan_lain_tanpa_jadwal')) {
                 $catatan[] = "Catatan Tambahan:\n{$v}";

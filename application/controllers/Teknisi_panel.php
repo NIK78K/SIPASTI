@@ -16,6 +16,7 @@ class Teknisi_panel extends CI_Controller {
         }
 
         $this->load->model('Teknisi_model');
+        $this->load->model('Master_tim_kerja_model');
     }
 
     /* ===============================
@@ -30,6 +31,7 @@ class Teknisi_panel extends CI_Controller {
         $data['tickets_available'] = $this->Teknisi_model->get_ticket_available();
         $data['tickets_assigned']  = $this->Teknisi_model->get_ticket_assigned($user_id);
         $data['maxDisplay']        = 5;
+        $data['unit_kerja_list']   = $this->Master_tim_kerja_model->get_active_names((int) date('Y'));
 
         $this->load->view('layout/header');
         $this->load->view('layout/sidebar_teknisi');
@@ -739,6 +741,14 @@ public function update_ticket($id)
         $catatan_admin    = trim($this->input->post('catatan_admin'));
         $ruangan_id       = (int)  $this->input->post('ruangan_id');
         $unit_kerja       = trim(  $this->input->post('unit_kerja'));
+        $legacy_unit_kerja = $peminjaman_id
+            ? $this->db->select('unit_kerja')->where('id', $peminjaman_id)
+                ->get('peminjaman_ruang_rapat')->row('unit_kerja')
+            : '';
+        if (!$this->Master_tim_kerja_model->is_valid_selection($unit_kerja, (int) date('Y'), $legacy_unit_kerja)) {
+            echo json_encode(['status' => 'error', 'message' => 'Pilih Tim Kerja yang aktif pada master tahun ini.']);
+            return;
+        }
         $tanggal_rapat    =        $this->input->post('tanggal_rapat');
         $jam_mulai        =        $this->input->post('jam_mulai');
         $jam_selesai      =        $this->input->post('jam_selesai');

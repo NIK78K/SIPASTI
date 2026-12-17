@@ -1351,8 +1351,10 @@ $bmn_paged     = array_slice($bmn_all, $bmn_off, $bmn_pp);
                 </div>
                 <div>
                     <label class="block text-[10px] font-semibold rr-modal-label mb-1">Unit Kerja / Bidang</label>
-                    <input type="text" name="unit_kerja" placeholder="Contoh: TI dan Pengolahan"
-                           class="w-full px-2.5 py-1.5 rounded-lg border text-xs rr-modal-input focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <select name="unit_kerja" class="w-full px-2.5 py-1.5 rounded-lg border text-xs rr-modal-input focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="">-- Pilih Tim Kerja --</option>
+                        <?php foreach (($unit_kerja_list ?? []) as $uk): ?><option value="<?= htmlspecialchars($uk) ?>"><?= htmlspecialchars($uk) ?></option><?php endforeach; ?>
+                    </select>
                 </div>
                 <div>
                     <label class="block text-[10px] font-semibold rr-modal-label mb-1">Tanggal <span class="text-red-400">*</span></label>
@@ -1441,7 +1443,7 @@ $bmn_paged     = array_slice($bmn_all, $bmn_off, $bmn_pp);
             <div class="p-4 grid grid-cols-2 gap-3">
                 <div class="col-span-2"><label class="block text-[10px] font-semibold rr-modal-label mb-1">Keperluan</label><input type="text" name="keperluan" id="edit_keperluan" class="w-full px-2.5 py-1.5 rounded-lg border text-xs rr-modal-input focus:outline-none focus:ring-2 focus:ring-blue-500"></div>
                 <div><label class="block text-[10px] font-semibold rr-modal-label mb-1">Penanggung Jawab</label><input type="text" name="nama_peminjam" id="edit_nama" class="w-full px-2.5 py-1.5 rounded-lg border text-xs rr-modal-input focus:outline-none focus:ring-2 focus:ring-blue-500"></div>
-                <div><label class="block text-[10px] font-semibold rr-modal-label mb-1">Unit Kerja</label><input type="text" name="unit_kerja" id="edit_unit_kerja" class="w-full px-2.5 py-1.5 rounded-lg border text-xs rr-modal-input focus:outline-none focus:ring-2 focus:ring-blue-500"></div>
+                <div><label class="block text-[10px] font-semibold rr-modal-label mb-1">Unit Kerja</label><select name="unit_kerja" id="edit_unit_kerja" class="w-full px-2.5 py-1.5 rounded-lg border text-xs rr-modal-input focus:outline-none focus:ring-2 focus:ring-blue-500"><option value="">-- Pilih Tim Kerja --</option><?php foreach (($unit_kerja_list ?? []) as $uk): ?><option value="<?= htmlspecialchars($uk) ?>"><?= htmlspecialchars($uk) ?></option><?php endforeach; ?></select></div>
                 <div><label class="block text-[10px] font-semibold rr-modal-label mb-1">Tanggal</label><input type="date" name="tanggal" id="edit_tanggal" class="w-full px-2.5 py-1.5 rounded-lg border text-xs rr-modal-input focus:outline-none focus:ring-2 focus:ring-blue-500"></div>
                 <div><label class="block text-[10px] font-semibold rr-modal-label mb-1">Peserta</label><input type="number" name="jumlah_peserta" id="edit_jumlah_peserta" min="1" class="w-full px-2.5 py-1.5 rounded-lg border text-xs rr-modal-input focus:outline-none focus:ring-2 focus:ring-blue-500"></div>
                 <div><label class="block text-[10px] font-semibold rr-modal-label mb-1">Jam Mulai</label><input type="time" name="jam_mulai" id="edit_jam_mulai" class="w-full px-2.5 py-1.5 rounded-lg border text-xs rr-modal-input focus:outline-none focus:ring-2 focus:ring-blue-500"></div>
@@ -1476,7 +1478,7 @@ $bmn_paged     = array_slice($bmn_all, $bmn_off, $bmn_pp);
         <form action="<?= base_url('ruang_rapat/simpan_kendaraan') ?>" method="POST">
             <div class="p-4 grid grid-cols-2 gap-3">
                 <div><label class="block text-[10px] font-semibold rr-modal-label mb-1">Nama Peminjam <span class="text-red-400">*</span></label><input type="text" name="nama_peminjam" required class="w-full px-2.5 py-1.5 rounded-lg border text-xs rr-modal-input focus:outline-none focus:ring-2 focus:ring-blue-500"></div>
-                <div><label class="block text-[10px] font-semibold rr-modal-label mb-1">Unit Kerja</label><input type="text" name="unit_kerja" class="w-full px-2.5 py-1.5 rounded-lg border text-xs rr-modal-input focus:outline-none focus:ring-2 focus:ring-blue-500"></div>
+                <div><label class="block text-[10px] font-semibold rr-modal-label mb-1">Unit Kerja</label><select name="unit_kerja" class="w-full px-2.5 py-1.5 rounded-lg border text-xs rr-modal-input focus:outline-none focus:ring-2 focus:ring-blue-500"><option value="">-- Pilih Tim Kerja --</option><?php foreach (($unit_kerja_list ?? []) as $uk): ?><option value="<?= htmlspecialchars($uk) ?>"><?= htmlspecialchars($uk) ?></option><?php endforeach; ?></select></div>
                 <div class="col-span-2">
                     <label class="block text-[10px] font-semibold rr-modal-label mb-1">Kendaraan <span class="text-red-400">*</span></label>
                     <select name="kendaraan_id" required class="w-full px-2.5 py-1.5 rounded-lg border text-xs rr-modal-input focus:outline-none focus:ring-2 focus:ring-blue-500">
@@ -1518,7 +1520,7 @@ $bmn_paged     = array_slice($bmn_all, $bmn_off, $bmn_pp);
             <input type="hidden" name="id" id="kend_edit_id">
             <div class="p-4 grid grid-cols-2 gap-3">
                 <div><label class="block text-[10px] font-semibold rr-modal-label mb-1">Nama Peminjam</label><input type="text" name="nama_peminjam" id="kend_edit_nama" class="w-full px-2.5 py-1.5 rounded-lg border text-xs rr-modal-input focus:outline-none focus:ring-2 focus:ring-blue-500"></div>
-                <div><label class="block text-[10px] font-semibold rr-modal-label mb-1">Unit Kerja</label><input type="text" name="unit_kerja" id="kend_edit_unit" class="w-full px-2.5 py-1.5 rounded-lg border text-xs rr-modal-input focus:outline-none focus:ring-2 focus:ring-blue-500"></div>
+                <div><label class="block text-[10px] font-semibold rr-modal-label mb-1">Unit Kerja</label><select name="unit_kerja" id="kend_edit_unit" class="w-full px-2.5 py-1.5 rounded-lg border text-xs rr-modal-input focus:outline-none focus:ring-2 focus:ring-blue-500"><option value="">-- Pilih Tim Kerja --</option><?php foreach (($unit_kerja_list ?? []) as $uk): ?><option value="<?= htmlspecialchars($uk) ?>"><?= htmlspecialchars($uk) ?></option><?php endforeach; ?></select></div>
                 <div class="col-span-2"><label class="block text-[10px] font-semibold rr-modal-label mb-1">Keperluan</label><input type="text" name="keperluan" id="kend_edit_keperluan" class="w-full px-2.5 py-1.5 rounded-lg border text-xs rr-modal-input focus:outline-none focus:ring-2 focus:ring-blue-500"></div>
                 <div class="col-span-2"><label class="block text-[10px] font-semibold rr-modal-label mb-1">Tujuan</label><input type="text" name="tujuan" id="kend_edit_tujuan" class="w-full px-2.5 py-1.5 rounded-lg border text-xs rr-modal-input focus:outline-none focus:ring-2 focus:ring-blue-500"></div>
                 <div><label class="block text-[10px] font-semibold rr-modal-label mb-1">Tgl Pinjam</label><input type="date" name="tanggal_pinjam" id="kend_edit_tgl_pinjam" class="w-full px-2.5 py-1.5 rounded-lg border text-xs rr-modal-input focus:outline-none focus:ring-2 focus:ring-blue-500"></div>
@@ -1564,7 +1566,7 @@ $bmn_paged     = array_slice($bmn_all, $bmn_off, $bmn_pp);
                 </div>
                 <div class="grid grid-cols-2 gap-3">
                     <div><label class="block text-[10px] font-semibold rr-modal-label mb-1">Nama Peminjam <span class="text-red-400">*</span></label><input type="text" name="nama_peminjam" required class="w-full px-2.5 py-1.5 rounded-lg border text-xs rr-modal-input focus:outline-none focus:ring-2 focus:ring-purple-500"></div>
-                    <div><label class="block text-[10px] font-semibold rr-modal-label mb-1">Unit Kerja</label><input type="text" name="unit_kerja" class="w-full px-2.5 py-1.5 rounded-lg border text-xs rr-modal-input focus:outline-none focus:ring-2 focus:ring-purple-500"></div>
+                    <div><label class="block text-[10px] font-semibold rr-modal-label mb-1">Unit Kerja</label><select name="unit_kerja" class="w-full px-2.5 py-1.5 rounded-lg border text-xs rr-modal-input focus:outline-none focus:ring-2 focus:ring-purple-500"><option value="">-- Pilih Tim Kerja --</option><?php foreach (($unit_kerja_list ?? []) as $uk): ?><option value="<?= htmlspecialchars($uk) ?>"><?= htmlspecialchars($uk) ?></option><?php endforeach; ?></select></div>
                 </div>
                 <div><label class="block text-[10px] font-semibold rr-modal-label mb-1">Tujuan Peminjaman <span class="text-red-400">*</span></label><textarea name="tujuan_peminjaman" required rows="2" class="w-full px-2.5 py-1.5 rounded-lg border text-xs rr-modal-input focus:outline-none focus:ring-2 focus:ring-purple-500 resize-none"></textarea></div>
                 <div class="grid grid-cols-2 gap-3">
@@ -1601,7 +1603,7 @@ $bmn_paged     = array_slice($bmn_all, $bmn_off, $bmn_pp);
                 </div>
                 <div class="grid grid-cols-2 gap-3">
                     <div><label class="block text-[10px] font-semibold rr-modal-label mb-1">Nama Peminjam</label><input type="text" name="nama_peminjam" id="ebmn_nama_peminjam" class="w-full px-2.5 py-1.5 rounded-lg border text-xs rr-modal-input focus:outline-none focus:ring-2 focus:ring-purple-500"></div>
-                    <div><label class="block text-[10px] font-semibold rr-modal-label mb-1">Unit Kerja</label><input type="text" name="unit_kerja" id="ebmn_unit_kerja" class="w-full px-2.5 py-1.5 rounded-lg border text-xs rr-modal-input focus:outline-none focus:ring-2 focus:ring-purple-500"></div>
+                    <div><label class="block text-[10px] font-semibold rr-modal-label mb-1">Unit Kerja</label><select name="unit_kerja" id="ebmn_unit_kerja" class="w-full px-2.5 py-1.5 rounded-lg border text-xs rr-modal-input focus:outline-none focus:ring-2 focus:ring-purple-500"><option value="">-- Pilih Tim Kerja --</option><?php foreach (($unit_kerja_list ?? []) as $uk): ?><option value="<?= htmlspecialchars($uk) ?>"><?= htmlspecialchars($uk) ?></option><?php endforeach; ?></select></div>
                 </div>
                 <div><label class="block text-[10px] font-semibold rr-modal-label mb-1">Tujuan Peminjaman</label><textarea name="tujuan_peminjaman" id="ebmn_tujuan" rows="2" class="w-full px-2.5 py-1.5 rounded-lg border text-xs rr-modal-input focus:outline-none focus:ring-2 focus:ring-purple-500 resize-none"></textarea></div>
                 <div class="grid grid-cols-2 gap-3">
@@ -1739,11 +1741,31 @@ function toggleSnack(sel, wrapId) {
     if (el) el.classList.toggle('hidden', sel.value !== 'Ya');
 }
 
+function setTeamSelect(id, value) {
+    var select = document.getElementById(id);
+    if (!select) return;
+    var name = value || '';
+    Array.prototype.slice.call(select.options).forEach(function(option) {
+        if (option.dataset.legacy === '1') option.remove();
+    });
+    var exists = Array.prototype.some.call(select.options, function(option) {
+        return option.value === name;
+    });
+    if (name && !exists) {
+        var option = document.createElement('option');
+        option.value = name;
+        option.textContent = name + ' (nonaktif, dipertahankan)';
+        option.dataset.legacy = '1';
+        select.appendChild(option);
+    }
+    select.value = name;
+}
+
 /* ── OPEN EDIT RUANGAN ── */
 function openRuangEdit(p) {
     var sv = function(id, v) { var e = document.getElementById(id); if (e) e.value = v || ''; };
     sv('edit_id', p.id); sv('edit_keperluan', p.keperluan); sv('edit_nama', p.nama_peminjam);
-    sv('edit_unit_kerja', p.unit_kerja); sv('edit_tanggal', p.tanggal);
+    setTeamSelect('edit_unit_kerja', p.unit_kerja); sv('edit_tanggal', p.tanggal);
     sv('edit_jam_mulai', p.jam_mulai); sv('edit_jam_selesai', p.jam_selesai);
     sv('edit_jumlah_peserta', p.jumlah_peserta); sv('edit_snack_corner', p.snack_corner);
     sv('edit_jumlah_snack', p.jumlah_snack); sv('edit_status', p.status);
@@ -1756,7 +1778,7 @@ function openRuangEdit(p) {
 /* ── OPEN EDIT KENDARAAN ── */
 function openKendEdit(k) {
     var sv = function(id, v) { var e = document.getElementById(id); if (e) e.value = v || ''; };
-    sv('kend_edit_id', k.id); sv('kend_edit_nama', k.nama_peminjam); sv('kend_edit_unit', k.unit_kerja);
+    sv('kend_edit_id', k.id); sv('kend_edit_nama', k.nama_peminjam); setTeamSelect('kend_edit_unit', k.unit_kerja);
     sv('kend_edit_keperluan', k.keperluan); sv('kend_edit_tujuan', k.tujuan);
     sv('kend_edit_tgl_pinjam', k.tanggal_pinjam); sv('kend_edit_tgl_kembali', k.tanggal_kembali);
     sv('kend_edit_pengemudi', k.pengemudi); sv('kend_edit_status', k.status);
@@ -1767,7 +1789,7 @@ function openKendEdit(k) {
 /* ── OPEN EDIT BMN ── */
 function bmnOpenEdit(r) {
     var sv = function(id, v) { var e = document.getElementById(id); if (e) e.value = v || ''; };
-    sv('ebmn_id', r.id); sv('ebmn_nama_peminjam', r.nama_peminjam); sv('ebmn_unit_kerja', r.unit_kerja);
+    sv('ebmn_id', r.id); sv('ebmn_nama_peminjam', r.nama_peminjam); setTeamSelect('ebmn_unit_kerja', r.unit_kerja);
     sv('ebmn_tujuan', r.tujuan_peminjaman); sv('ebmn_tgl_pinjam', r.tanggal_pinjam);
     sv('ebmn_tgl_kembali', r.tanggal_kembali); sv('ebmn_status', r.status);
     sv('ebmn_selesai', r.selesai); sv('ebmn_catatan', r.catatan);
