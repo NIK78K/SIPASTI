@@ -1,3 +1,58 @@
+<?php
+$renderTeamDropdown = function ($id, $name, $value, $teams) {
+    $teams = array_map('strval', $teams);
+    $value = in_array((string) $value, $teams, true) ? (string) $value : '';
+    ob_start();
+    ?>
+    <div class="custom-dropdown-container relative z-30 team-unit-dropdown">
+        <input type="hidden" name="<?= htmlspecialchars($name, ENT_QUOTES, 'UTF-8') ?>" id="<?= htmlspecialchars($id, ENT_QUOTES, 'UTF-8') ?>"
+               class="unit-kerja-hidden-input" value="<?= htmlspecialchars($value, ENT_QUOTES, 'UTF-8') ?>">
+        <button type="button" class="dropdown-trigger mt-1 w-full h-14 rounded-xl px-5 border-2 border-gray-200 bg-white hover:border-gray-300 focus:border-blue-800 focus:ring-4 focus:ring-blue-100 text-sm font-medium transition-all flex items-center justify-between text-left">
+            <span class="dropdown-label truncate <?= $value === '' ? 'text-gray-400 font-medium' : 'text-gray-800 font-semibold' ?>">
+                <?= htmlspecialchars($value !== '' ? $value : '-- Pilih Tim Kerja --', ENT_QUOTES, 'UTF-8') ?>
+            </span>
+            <svg class="dropdown-chevron w-4 h-4 text-gray-500 transition-transform duration-200 flex-shrink-0 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+            </svg>
+        </button>
+        <div class="dropdown-panel hidden absolute left-0 bottom-full mb-1.5 z-50 min-w-[280px] w-full max-w-[85vw] rounded-2xl shadow-2xl border border-gray-200 bg-white p-3 space-y-2">
+            <div class="flex items-center bg-slate-50 border border-gray-200 rounded-xl px-3 py-2 focus-within:border-blue-600 focus-within:bg-white focus-within:ring-2 focus-within:ring-blue-100 transition-all">
+                <svg class="w-4 h-4 text-gray-400 flex-shrink-0 mr-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                </svg>
+                <input type="text" class="dropdown-search w-full bg-transparent text-sm text-gray-800 placeholder-gray-400 focus:outline-none" placeholder="Search" autocomplete="off">
+                <button type="button" class="dropdown-clear hidden text-gray-400 hover:text-gray-600 p-0.5 ml-1 transition" title="Clear">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+            <div class="dropdown-options max-h-52 overflow-y-auto space-y-0.5 pr-1 text-sm">
+                <div class="dropdown-opt px-3 py-2 rounded-xl hover:bg-blue-50 hover:text-blue-900 cursor-pointer transition-colors flex items-center justify-between <?= $value === '' ? 'bg-blue-50 text-blue-900 font-semibold is-selected' : 'text-gray-700 font-medium' ?>"
+                     data-value="" data-label="-- Pilih Tim Kerja --">
+                    <span class="truncate">-- Pilih Tim Kerja --</span>
+                    <svg class="opt-check <?= $value === '' ? '' : 'hidden' ?> w-4 h-4 text-blue-900 flex-shrink-0 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                    </svg>
+                </div>
+                <?php foreach ($teams as $team): ?>
+                    <?php $selected = $value === $team; ?>
+                    <div class="dropdown-opt px-3 py-2 rounded-xl hover:bg-blue-50 hover:text-blue-900 cursor-pointer transition-colors flex items-center justify-between <?= $selected ? 'bg-blue-50 text-blue-900 font-semibold is-selected' : 'text-gray-700 font-medium' ?>"
+                         data-value="<?= htmlspecialchars($team, ENT_QUOTES, 'UTF-8') ?>" data-label="<?= htmlspecialchars($team, ENT_QUOTES, 'UTF-8') ?>">
+                        <span class="truncate"><?= htmlspecialchars($team, ENT_QUOTES, 'UTF-8') ?></span>
+                        <svg class="opt-check <?= $selected ? '' : 'hidden' ?> w-4 h-4 text-blue-900 flex-shrink-0 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                        </svg>
+                    </div>
+                <?php endforeach; ?>
+                <div class="dropdown-empty hidden py-4 text-center text-xs text-gray-400 font-medium">Tim Kerja tidak ditemukan</div>
+            </div>
+        </div>
+    </div>
+    <?php
+    return ob_get_clean();
+};
+?>
 <div class="max-w-5xl mx-auto mt-12 mb-24 space-y-8">
 
     <!-- ================= HEADER ================= -->
@@ -275,17 +330,7 @@
                         </div>
                         <div>
                             <label class="text-xs text-gray-600 font-semibold mb-1.5 block">Tim Kerja</label>
-                            <select name="unit_kerja_tanpa_jadwal" id="unitKerjaTanpaJadwal"
-                                    class="w-full h-12 rounded-xl px-4 border-2 border-gray-200
-                                           focus:border-blue-500 focus:ring-4 focus:ring-blue-100
-                                           text-gray-800 transition-all hover:border-gray-300">
-                                <option value="">-- Pilih Tim Kerja --</option>
-                                <?php foreach (($unit_kerja_list ?? []) as $uk): ?>
-                                    <option value="<?= htmlspecialchars($uk) ?>" <?= (string) ($unit_kerja_default ?? '') === (string) $uk ? 'selected' : '' ?>>
-                                        <?= htmlspecialchars($uk) ?>
-                                    </option>
-                                <?php endforeach; ?>
-                            </select>
+                            <?= $renderTeamDropdown('unitKerjaTanpaJadwal', 'unit_kerja_tanpa_jadwal', $unit_kerja_default ?? '', $unit_kerja_list ?? []) ?>
                         </div>
                         <div>
                             <label class="text-xs text-gray-600 font-semibold mb-1.5 block">Catatan Tambahan</label>
@@ -319,17 +364,7 @@
 
                     <div>
                         <label class="text-xs text-gray-600 font-semibold mb-1.5 block">Unit/Tim Kerja <span class="text-red-500">*</span></label>
-                        <select name="unit_kerja" id="unitKerja"
-                                class="w-full h-14 rounded-xl px-5 border-2 border-gray-200
-                                       focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100
-                                       text-gray-800 transition-all hover:border-gray-300">
-                            <option value="">-- Pilih unit kerja --</option>
-                            <?php foreach (($unit_kerja_list ?? []) as $uk): ?>
-                                <option value="<?= htmlspecialchars($uk) ?>" <?= (string) ($unit_kerja_default ?? '') === (string) $uk ? 'selected' : '' ?>>
-                                    <?= htmlspecialchars($uk) ?>
-                                </option>
-                            <?php endforeach; ?>
-                        </select>
+                        <?= $renderTeamDropdown('unitKerja', 'unit_kerja', $unit_kerja_default ?? '', $unit_kerja_list ?? []) ?>
                     </div>
 
                     <div>
@@ -636,17 +671,7 @@
                     <!-- Detail lainnya -->
                     <div>
                         <label class="text-xs text-gray-600 font-semibold mb-1.5 block">Unit/Bidang Kerja <span class="text-red-500">*</span></label>
-                        <select name="kend_unit_kerja" id="kendUnitKerja"
-                                class="w-full h-14 rounded-xl px-5 border-2 border-gray-200
-                                       focus:border-amber-500 focus:ring-4 focus:ring-amber-100
-                                       text-gray-800 transition-all hover:border-gray-300">
-                            <option value="">-- Pilih unit kerja --</option>
-                            <?php foreach (($unit_kerja_list ?? []) as $uk): ?>
-                                <option value="<?= htmlspecialchars($uk) ?>" <?= (string) ($unit_kerja_default ?? '') === (string) $uk ? 'selected' : '' ?>>
-                                    <?= htmlspecialchars($uk) ?>
-                                </option>
-                            <?php endforeach; ?>
-                        </select>
+                        <?= $renderTeamDropdown('kendUnitKerja', 'kend_unit_kerja', $unit_kerja_default ?? '', $unit_kerja_list ?? []) ?>
                     </div>
 
                     <div>
@@ -767,17 +792,7 @@
                     <!-- Detail lainnya -->
                     <div>
                         <label class="text-xs text-gray-600 font-semibold mb-1.5 block">Unit/Bidang Kerja <span class="text-red-500">*</span></label>
-                        <select name="bmn_unit_kerja" id="bmnUnitKerja"
-                               class="w-full h-14 rounded-xl px-5 border-2 border-gray-200
-                                      focus:border-purple-500 focus:ring-4 focus:ring-purple-100
-                                      text-gray-800 transition-all hover:border-gray-300">
-                            <option value="">-- Pilih unit kerja --</option>
-                            <?php foreach (($unit_kerja_list ?? []) as $uk): ?>
-                                <option value="<?= htmlspecialchars($uk) ?>" <?= (string) ($unit_kerja_default ?? '') === (string) $uk ? 'selected' : '' ?>>
-                                    <?= htmlspecialchars($uk) ?>
-                                </option>
-                            <?php endforeach; ?>
-                        </select>
+                        <?= $renderTeamDropdown('bmnUnitKerja', 'bmn_unit_kerja', $unit_kerja_default ?? '', $unit_kerja_list ?? []) ?>
                     </div>
 
                     <div>
@@ -1425,6 +1440,7 @@ function resetAll() {
     });
     document.getElementById('bmnTujuan').value = '';
     document.getElementById('bmnId').innerHTML = '<option value="">── Pilih tanggal pinjam dulu ──</option>';
+    document.querySelectorAll('.unit-kerja-hidden-input').forEach(input => input.dispatchEvent(new Event('change')));
 }
 
 /* ================================================================
@@ -1787,4 +1803,100 @@ document.getElementById('btnCancel').addEventListener('click', () => {
         if (r.isConfirmed) window.location.href = "<?= base_url('user/dashboard') ?>";
     });
 });
+</script>
+<script>
+(function () {
+    const dropdowns = document.querySelectorAll('.team-unit-dropdown');
+    const placeholder = '-- Pilih Tim Kerja --';
+
+    function close(dropdown) {
+        dropdown.querySelector('.dropdown-panel').classList.add('hidden');
+        dropdown.querySelector('.dropdown-chevron').classList.remove('rotate-180');
+        dropdown.style.zIndex = '';
+        dropdown.querySelector('.dropdown-search').value = '';
+        dropdown.querySelector('.dropdown-clear').classList.add('hidden');
+        dropdown.querySelectorAll('.dropdown-opt').forEach(option => option.classList.remove('hidden'));
+        dropdown.querySelector('.dropdown-empty').classList.add('hidden');
+    }
+
+    function selectCurrent(dropdown) {
+        const input = dropdown.querySelector('.unit-kerja-hidden-input');
+        const options = dropdown.querySelectorAll('.dropdown-opt');
+        const selected = Array.from(options).find(option => option.dataset.value === input.value);
+        const label = dropdown.querySelector('.dropdown-label');
+        label.textContent = selected ? selected.dataset.label : placeholder;
+        label.className = 'dropdown-label truncate ' + (input.value ? 'text-gray-800 font-semibold' : 'text-gray-400 font-medium');
+        options.forEach(option => {
+            const isSelected = option === selected;
+            option.classList.toggle('bg-blue-50', isSelected);
+            option.classList.toggle('text-blue-900', isSelected);
+            option.classList.toggle('font-semibold', isSelected);
+            option.classList.toggle('is-selected', isSelected);
+            option.querySelector('.opt-check').classList.toggle('hidden', !isSelected);
+        });
+    }
+
+    function filter(dropdown, query) {
+        query = query.trim().toLowerCase();
+        let matches = 0;
+        dropdown.querySelectorAll('.dropdown-opt').forEach(option => {
+            const visible = option.dataset.label.toLowerCase().includes(query);
+            option.classList.toggle('hidden', !visible);
+            if (visible) matches++;
+        });
+        dropdown.querySelector('.dropdown-empty').classList.toggle('hidden', matches > 0);
+    }
+
+    dropdowns.forEach(dropdown => {
+        const input = dropdown.querySelector('.unit-kerja-hidden-input');
+        const trigger = dropdown.querySelector('.dropdown-trigger');
+        const panel = dropdown.querySelector('.dropdown-panel');
+        const search = dropdown.querySelector('.dropdown-search');
+        const clearButton = dropdown.querySelector('.dropdown-clear');
+        const options = dropdown.querySelectorAll('.dropdown-opt');
+
+        input.addEventListener('change', () => selectCurrent(dropdown));
+        trigger.addEventListener('click', event => {
+            event.stopPropagation();
+            if (!panel.classList.contains('hidden')) {
+                close(dropdown);
+                return;
+            }
+            dropdowns.forEach(other => {
+                if (other !== dropdown) close(other);
+            });
+            dropdown.style.zIndex = '60';
+            panel.classList.remove('hidden');
+            dropdown.querySelector('.dropdown-chevron').classList.add('rotate-180');
+            search.value = '';
+            clearButton.classList.add('hidden');
+            filter(dropdown, '');
+            setTimeout(() => search.focus(), 50);
+        });
+        search.addEventListener('input', () => {
+            clearButton.classList.toggle('hidden', !search.value);
+            filter(dropdown, search.value);
+        });
+        clearButton.addEventListener('click', event => {
+            event.stopPropagation();
+            search.value = '';
+            clearButton.classList.add('hidden');
+            filter(dropdown, '');
+            search.focus();
+        });
+        options.forEach(option => option.addEventListener('click', event => {
+            event.stopPropagation();
+            input.value = option.dataset.value;
+            input.dispatchEvent(new Event('change'));
+            close(dropdown);
+        }));
+    });
+
+    document.addEventListener('click', event => {
+        if (!event.target.closest('.team-unit-dropdown')) dropdowns.forEach(close);
+    });
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape') dropdowns.forEach(close);
+    });
+})();
 </script>
