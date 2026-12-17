@@ -81,13 +81,52 @@
             <div class="grid md:grid-cols-2 gap-4">
                 <div>
                     <label class="text-xs font-bold text-gray-700">Tim Kerja</label>
-                    <select name="unit_kerja"
-                        class="mt-1 w-full h-14 rounded-xl px-5 border-2 border-gray-200 focus:border-blue-800 focus:ring-4 focus:ring-blue-100 text-gray-800 font-medium transition-all bg-white hover:border-gray-300">
-                        <option value="">-- Pilih Tim Kerja --</option>
-                        <?php foreach (($unit_kerja_list ?? []) as $uk): ?>
-                            <option value="<?= htmlspecialchars($uk) ?>" <?= (string)($unit_kerja_default ?? '') === (string)$uk ? 'selected' : '' ?>><?= htmlspecialchars($uk) ?></option>
-                        <?php endforeach; ?>
-                    </select>
+                    <div class="custom-dropdown-container relative z-30" id="unitKerjaDropdownWrap">
+                        <input type="hidden" name="unit_kerja" id="fUnitKerja" class="unit-kerja-hidden-input" value="<?= htmlspecialchars($unit_kerja_default ?? '') ?>">
+                        <button type="button" class="dropdown-trigger mt-1 w-full h-14 rounded-xl px-5 border-2 border-gray-200 bg-white hover:border-gray-300 focus:border-blue-800 focus:ring-4 focus:ring-blue-100 text-sm font-medium transition-all flex items-center justify-between text-left">
+                            <span class="dropdown-label truncate <?= empty($unit_kerja_default) ? 'text-gray-400 font-medium' : 'text-gray-800 font-semibold' ?>">
+                                <?= htmlspecialchars(!empty($unit_kerja_default) ? $unit_kerja_default : '-- Pilih Tim Kerja --') ?>
+                            </span>
+                            <svg class="dropdown-chevron w-4 h-4 text-gray-500 transition-transform duration-200 flex-shrink-0 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                            </svg>
+                        </button>
+                        <div class="dropdown-panel hidden absolute left-0 bottom-full mb-1.5 z-50 min-w-[280px] w-full max-w-[85vw] rounded-2xl shadow-2xl border border-gray-200 bg-white p-3 space-y-2">
+                            <div class="flex items-center bg-slate-50 border border-gray-200 rounded-xl px-3 py-2 focus-within:border-blue-600 focus-within:bg-white focus-within:ring-2 focus-within:ring-blue-100 transition-all">
+                                <svg class="w-4 h-4 text-gray-400 flex-shrink-0 mr-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                                </svg>
+                                <input type="text" class="dropdown-search w-full bg-transparent text-sm text-gray-800 placeholder-gray-400 focus:outline-none" placeholder="Search" autocomplete="off">
+                                <button type="button" class="dropdown-clear hidden text-gray-400 hover:text-gray-600 p-0.5 ml-1 transition" title="Clear">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                                    </svg>
+                                </button>
+                            </div>
+                            <div class="dropdown-options max-h-52 overflow-y-auto space-y-0.5 pr-1 text-sm">
+                                <div class="dropdown-opt px-3 py-2 rounded-xl text-gray-700 font-medium hover:bg-blue-50 hover:text-blue-900 cursor-pointer transition-colors flex items-center justify-between <?= empty($unit_kerja_default) ? 'bg-blue-50 text-blue-900 font-semibold is-selected' : '' ?>"
+                                     data-value="" data-label="-- Pilih Tim Kerja --">
+                                    <span class="truncate">-- Pilih Tim Kerja --</span>
+                                    <svg class="opt-check <?= empty($unit_kerja_default) ? '' : 'hidden' ?> w-4 h-4 text-blue-900 flex-shrink-0 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                                    </svg>
+                                </div>
+                                <?php foreach (($unit_kerja_list ?? []) as $uk): ?>
+                                    <?php $is_sel = (string)($unit_kerja_default ?? '') === (string)$uk; ?>
+                                    <div class="dropdown-opt px-3 py-2 rounded-xl text-gray-700 font-medium hover:bg-blue-50 hover:text-blue-900 cursor-pointer transition-colors flex items-center justify-between <?= $is_sel ? 'bg-blue-50 text-blue-900 font-semibold is-selected' : '' ?>"
+                                         data-value="<?= htmlspecialchars($uk) ?>" data-label="<?= htmlspecialchars($uk) ?>">
+                                        <span class="truncate"><?= htmlspecialchars($uk) ?></span>
+                                        <svg class="opt-check <?= $is_sel ? '' : 'hidden' ?> w-4 h-4 text-blue-900 flex-shrink-0 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                                        </svg>
+                                    </div>
+                                <?php endforeach; ?>
+                                <div class="dropdown-empty hidden py-4 text-center text-xs text-gray-400 font-medium">
+                                    Tim Kerja tidak ditemukan
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
                 <div>
                     <label class="text-xs font-bold text-gray-700">Tanggal permintaan</label>
@@ -212,6 +251,104 @@
 </style>
 
 <script>
+ (function() {
+    var container = document.getElementById('unitKerjaDropdownWrap');
+    if (!container) return;
+
+    var hiddenInput = container.querySelector('.unit-kerja-hidden-input');
+    var trigger = container.querySelector('.dropdown-trigger');
+    var label = container.querySelector('.dropdown-label');
+    var chevron = container.querySelector('.dropdown-chevron');
+    var panel = container.querySelector('.dropdown-panel');
+    var search = container.querySelector('.dropdown-search');
+    var clearBtn = container.querySelector('.dropdown-clear');
+    var options = container.querySelectorAll('.dropdown-opt');
+    var emptyMsg = container.querySelector('.dropdown-empty');
+
+    function closeDropdown() {
+        panel.classList.add('hidden');
+        chevron.classList.remove('rotate-180');
+        container.style.zIndex = '';
+    }
+
+    function filterOptions(query) {
+        query = (query || '').trim().toLowerCase();
+        var matches = 0;
+        options.forEach(function(option) {
+            var visible = !query || (option.getAttribute('data-label') || '').toLowerCase().indexOf(query) !== -1;
+            option.classList.toggle('hidden', !visible);
+            if (visible) matches++;
+        });
+        emptyMsg.classList.toggle('hidden', matches > 0);
+    }
+
+    trigger.addEventListener('click', function(event) {
+        event.stopPropagation();
+        if (!panel.classList.contains('hidden')) {
+            closeDropdown();
+            return;
+        }
+        document.querySelectorAll('.custom-dropdown-container .dropdown-panel').forEach(function(otherPanel) {
+            if (otherPanel !== panel) {
+                otherPanel.classList.add('hidden');
+                var otherContainer = otherPanel.closest('.custom-dropdown-container');
+                if (otherContainer) {
+                    var otherChevron = otherContainer.querySelector('.dropdown-chevron');
+                    if (otherChevron) otherChevron.classList.remove('rotate-180');
+                    otherContainer.style.zIndex = '';
+                }
+            }
+        });
+        container.style.zIndex = '60';
+        panel.classList.remove('hidden');
+        chevron.classList.add('rotate-180');
+        search.value = '';
+        clearBtn.classList.add('hidden');
+        filterOptions('');
+        setTimeout(function() { search.focus(); }, 50);
+    });
+
+    search.addEventListener('input', function() {
+        clearBtn.classList.toggle('hidden', !this.value);
+        filterOptions(this.value);
+    });
+    search.addEventListener('click', function(event) { event.stopPropagation(); });
+    clearBtn.addEventListener('click', function(event) {
+        event.stopPropagation();
+        search.value = '';
+        clearBtn.classList.add('hidden');
+        filterOptions('');
+        search.focus();
+    });
+
+    options.forEach(function(option) {
+        option.addEventListener('click', function(event) {
+            event.stopPropagation();
+            var value = option.getAttribute('data-value');
+            hiddenInput.value = value;
+            label.textContent = option.getAttribute('data-label');
+            label.className = 'dropdown-label truncate ' + (value === '' ? 'text-gray-400 font-medium' : 'text-gray-800 font-semibold');
+
+            options.forEach(function(item) {
+                var selected = item === option;
+                item.classList.toggle('bg-blue-50', selected);
+                item.classList.toggle('text-blue-900', selected);
+                item.classList.toggle('font-semibold', selected);
+                item.classList.toggle('is-selected', selected);
+                item.querySelector('.opt-check').classList.toggle('hidden', !selected);
+            });
+            closeDropdown();
+        });
+    });
+
+    document.addEventListener('click', function(event) {
+        if (!container.contains(event.target)) closeDropdown();
+    });
+    document.addEventListener('keydown', function(event) {
+        if (event.key === 'Escape') closeDropdown();
+    });
+})();
+
 function initRowDropdown(row) {
     if (!row) return;
     var container = row.querySelector('.custom-dropdown-container');
