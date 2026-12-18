@@ -230,7 +230,7 @@ if (empty($persediaan_items_ticket) && $is_persediaan) {
 }
 $jk_meta = $ticket['jenis_kerusakan'] ?? '';
 $tckt_unit = '-'; $tckt_butuh = '-';
-if (preg_match('/Unit Kerja:\s*(.+)/i', $jk_meta, $um)) $tckt_unit = trim($um[1]);
+if ($is_persediaan && preg_match('/^(?:Tim Kerja|Unit Kerja):[ \t]*(.+)$/mi', $jk_meta, $um)) $tckt_unit = trim($um[1]);
 if (preg_match('/Tanggal (?:permintaan|dibutuhkan):\s*(.+)/i', $jk_meta, $bm)) $tckt_butuh = trim($bm[1]);
 $tckt_faktur  = $ticket['kode_tiket'] ?? '-';
 $tckt_tanggal = !empty($ticket['created_at']) ? date('d M Y • H:i', strtotime($ticket['created_at'])) : '-';
